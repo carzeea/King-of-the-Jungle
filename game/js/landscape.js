@@ -33,7 +33,7 @@
  const sh=d.querySelector('#splash .splash-hint');if(sh)sh.textContent=touch?'TAP TO CONTINUE':'CLICK OR PRESS ANY KEY / BUTTON';
 
  // iPhone: one-time tip for true full screen
- if(iOS&&!standalone&&!rf){const tip=d.createElement('div');tip.id='ios-tip';
+ if(iOS&&!standalone&&!rf&&!window.showIOSInstall){const tip=d.createElement('div');tip.id='ios-tip';
   tip.innerHTML='<b>FULL SCREEN ON IPHONE</b><span>Tap <i>Share</i> → <i>Add to Home Screen</i>, then open King of the Jungle from your home screen.</span><button aria-label="Close">✕</button>';
   d.body.appendChild(tip);let shown=false;try{shown=sessionStorage.getItem('kotj.iostip')}catch(_){}
   const hide=()=>{tip.classList.remove('on');try{sessionStorage.setItem('kotj.iostip','1')}catch(_){}};
