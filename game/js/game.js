@@ -1585,7 +1585,7 @@ function recovery(f,next){
    raf2=requestAnimationFrame(frame)};
   raf2=requestAnimationFrame(frame)})}
 
-/* ---------- The Rise of MAJIC: James's movie. Plays after the first MAJIC win; replay from the menu ---------- */
+/* ---------- MAJIC: THE ORIGIN (Chapter One), James's film. Plays after the first MAJIC win; replay from the menu ---------- */
 function playRise(next){
  const v=$('rise-video'),skip=$('rise-skip'),tap=$('rise-play');let done=false,guard=performance.now(),raf3=0;
  const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf3);try{v.pause()}catch(_){}v.removeAttribute('src');v.load();
@@ -1596,7 +1596,7 @@ function playRise(next){
  skip.onclick=()=>{if(performance.now()-guard>500)end()};tap.onclick=go;v.onended=end;v.onclick=()=>{if(v.paused)go()};
  v.onerror=()=>{if(!done)end()};
  window.addEventListener('keydown',key,true);
- AU&&AU.duckMusic(0);show('rise');v.src='assets/cinema/rise-of-majic.mp4?v=8.3';v.currentTime=0;go();
+ AU&&AU.duckMusic(0);show('rise');v.src='assets/cinema/rise-of-majic.mp4?v=9.0';v.currentTime=0;go();
  // controller: B or Start skips
  const pad=()=>{if(done)return;const ps=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const b=ps.some(p=>(p.buttons[1]&&p.buttons[1].pressed)||(p.buttons[9]&&p.buttons[9].pressed));
   if(performance.now()-guard>800&&b&&!pad.held)return end();pad.held=b;raf3=requestAnimationFrame(pad)};raf3=requestAnimationFrame(pad)}
