@@ -409,3 +409,4 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - Every clip is in the same arena. Each fighter's start frame copies the Lion's layout, and each scissors part continues from the last frame of that fighter's chair throw.
 - Both fighters' finisher clips start downloading when the match begins. If a clip can't play, the game skips straight to the results or haircut, and the razor move stays as the backup for any fighter without a clip.
 - Kling job IDs for everything are in `docs/zo-kling-jobs.txt`.
+- **2.1.1:** fixed the double-faced portrait on the right side of Zo's Barber Shop's back wall. It's now a mirrored copy of the clean left portrait. The original art is kept as `docs/arena-originals/8-zos-barbershop.png`, the fix as `8-zos-barbershop-fixed.png`.

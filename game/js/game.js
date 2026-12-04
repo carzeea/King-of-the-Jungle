@@ -58,13 +58,13 @@ const ARENAS=[{id:'jungle-temple',name:'JUNGLE TEMPLE'},{id:'inferno-fortress',n
  {id:'savage-plains',name:'SAVAGE PLAINS'},{id:'shadow-swamp',name:'SHADOW SWAMP'},{id:'caes-corner',name:"CAE'S CORNER"},{id:'tidal-kingdom',name:'THE TIDAL KINGDOM'},{id:'zos-barbershop',name:"ZO'S BARBER SHOP"},{id:'royal-colosseum',name:"MAJIC'S LAIR",lair:1}];
 const LAIR=ARENAS.find(a=>a.lair),FIGHT_ARENAS=ARENAS.filter(a=>!a.lair);
 // v17.1: arena paintings load when an arena is chosen/fought in, not all at start-up
-const arenaImg=new Proxy({},{get(t,id){if(!(id in t)&&typeof id==='string'&&ARENAS.some(a=>a.id===id)){const im=new Image();im.src='assets/arenas/'+id+'.webp?v=15.54';t[id]=im}return t[id]}});
+const arenaImg=new Proxy({},{get(t,id){if(!(id in t)&&typeof id==='string'&&ARENAS.some(a=>a.id===id)){const im=new Image();im.src='assets/arenas/'+id+'.webp?v='+(id==='zos-barbershop'?'22.1':'15.54');t[id]=im}return t[id]}});
 let arena=ARENAS[0],stagePick=0; // stagePick: index into ARENAS, ARENAS.length = random
 const RND=()=>ARENAS.length;
 function renderStages(){setBackdrop('assets/ui/select-bg.webp');
  $('stage-vs').textContent=picks[0].name+' VS '+picks[1].name;$('stage-grid').innerHTML='';
  ARENAS.forEach((a,i)=>{const b=document.createElement('button');b.className='stage-tile'+(a.lair?' lair':'')+(stagePick===i?' selected':'');
-  b.innerHTML=`<span class="sf"><img src="assets/arenas/${a.id}-thumb.webp?v=15.54" alt=""><strong>${a.name}</strong></span>`;
+  b.innerHTML=`<span class="sf"><img src="assets/arenas/${a.id}-thumb.webp?v=${a.id==='zos-barbershop'?'22.1':'15.54'}" alt=""><strong>${a.name}</strong></span>`;
   b.onclick=()=>{ac();if(performance.now()<(window.__pickLock||0))return;window.__pickLock=performance.now()+600;stagePick=i;renderStages();setTimeout(()=>$('stage-go').click(),170)};b.ondblclick=()=>$('stage-go').click();$('stage-grid').append(b)});
  const r=document.createElement('button');r.className='stage-tile random'+(stagePick===RND()?' selected':'');
  r.innerHTML='<span class="sf"><img class="laurel" src="assets/ui/stage-random.webp?v=7.5" alt=""><strong>RANDOM</strong></span>';
