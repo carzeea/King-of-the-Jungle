@@ -1590,7 +1590,11 @@ function recovery(f,next){
 /* ---------- v1.9: Zo's Razor finisher (final KO in Zo's Barber Shop, offline modes) ----------
    The winner backs up to Zo's gold straight razor, takes it, walks back and slashes the beaten fighter. */
 const RAZOR_DUR=4.2;
-function razorOn(){return !!(game&&arena&&arena.id==='zos-barbershop'&&mode!=='online'&&mode!=='training')}
+function zosOn(){return !!(game&&arena&&arena.id==='zos-barbershop'&&mode!=='online'&&mode!=='training')}
+// v2.1: real-looking finisher clips (assets/ui/finisher/<id>.mp4) for winners that have one; others keep the razor move
+const ZO_FIN=[]; // filled in once finisher clips are approved
+function finClipFor(){if(!game)return null;const w=game.fighters.find(f=>f.hp>0||f.bars>1);return w&&ZO_FIN.includes(w.data.id)?w.data.id:null}
+function razorOn(){return zosOn()&&!finClipFor()}
 function razorShing(){try{if(typeof soundOn!=='undefined'&&!soundOn)return;const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),n=x.sampleRate*.45|0,b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0);
  for(let i=0;i<n;i++){const t=i/x.sampleRate;d[i]=(Math.random()*2-1)*Math.exp(-t*9)*.8+Math.sin(t*2*Math.PI*(5200-t*2600))*Math.exp(-t*6)*.35}
  const src=x.createBufferSource(),bp=x.createBiquadFilter(),g=x.createGain();src.buffer=b;bp.type='bandpass';bp.frequency.value=4200;bp.Q.value=.9;g.gain.value=.5;src.connect(bp);bp.connect(g);g.connect(x.destination);src.start();if(!shared)setTimeout(()=>{try{x.close()}catch(_){}},900)}catch(_){}}
@@ -1629,6 +1633,16 @@ function drawRazor(){if(!game||!razorOn())return;const now=performance.now()/100
     if(f.dir>0)c.arc(cx-60,cy,150,-1.1,1.0);else c.arc(cx+60,cy,150,Math.PI-1.0,Math.PI+1.1);c.stroke()}
    c.restore()}}})}
 
+function playFinClip(id,next){
+ const box=$('finclip'),v=$('finclip-video');let done=false;
+ const end=()=>{if(done)return;done=true;window.removeEventListener('keydown',key,true);try{v.pause();v.removeAttribute('src');v.load()}catch(_){}box.classList.add('hidden');AU&&AU.duckMusic&&AU.duckMusic(1);next()};
+ const key=e=>{if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();end()}};
+ box.classList.remove('hidden');AU&&AU.duckMusic&&AU.duckMusic(0);
+ v.muted=!(typeof soundOn!=='undefined'&&soundOn);v.onended=end;v.onerror=end;$('finclip-skip').onclick=end;window.addEventListener('keydown',key,true);
+ v.src=`assets/ui/finisher/${id}.mp4?v=21.0`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
+ setTimeout(()=>{if(!done&&v.paused&&v.currentTime===0)end()},6000)}
+{const _finish=finish;finish=function(){if(game&&game.finPlaying)return;if(game&&!game.over&&!game.finPlayed&&zosOn()){const id=finClipFor();if(id){game.finPlayed=1;game.finPlaying=1;cancelAnimationFrame(raf);const g=game;return playFinClip(id,()=>{g.finPlaying=0;_finish()})}}return _finish.apply(this,arguments)}}
+
 /* ---------- Hidden: Zo's Barber Shop haircut (v1.8 — win a VS CPU match in Zo's Barber Shop) ----------
    Zo never shows up anywhere else: not on the cover, select screen or stage art. He only appears here. */
 const ZO=new Image();let zoAsked=false;
@@ -1660,7 +1674,7 @@ function haircut(f,next){
  // painted scene: the fighter in Zo's chair, Zo cutting (Kling stills, one per fighter); falls back to the cut-out scene
  // v1.9: a short moving clip of the same scene plays when the fighter has one; the painted still is the backup
  const vid=$('haircut-video');let useVideo=false;vid.onplaying=()=>{useVideo=true};vid.onerror=()=>{useVideo=false};
- if(ZO_CLIPS.includes(f.id)){vid.muted=!(typeof soundOn!=='undefined'&&soundOn);vid.loop=true;vid.src=`assets/ui/haircut/${f.id}.mp4?v=19.0`;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{})})}else vid.removeAttribute('src');
+ if(ZO_CLIPS.includes(f.id)){vid.muted=true;vid.loop=true;vid.src=`assets/ui/haircut/${f.id}.mp4?v=20.1`;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{})})}else vid.removeAttribute('src');
  const still=new Image();let useStill=false,stillDone=false;still.onload=()=>{useStill=true;stillDone=true};still.onerror=()=>{stillDone=true};setTimeout(()=>{stillDone=true},4000);still.src=`assets/ui/haircut/${f.id}.webp?v=18.1`;
  standPose(f.id,body=>{let t0=performance.now();
   const frame=t=>{if(done)return;const T=(t-t0)/1000;

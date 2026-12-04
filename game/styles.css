@@ -1101,3 +1101,4 @@ body #touch-pad .pad-stars button.stu.ready{background:radial-gradient(circle at
 .haircut-screen .rec-cap{top:auto;bottom:8%}
 #haircut-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
 .haircut-screen{opacity:1!important}
+.finclip{position:fixed;inset:0;z-index:66;background:#000}.finclip.hidden{display:none}#finclip-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
