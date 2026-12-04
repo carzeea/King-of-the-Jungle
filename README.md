@@ -394,3 +394,4 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - Hidden: win a **VS CPU** match in Zo's Barber Shop and Zo the barber appears and gives your fighter a fresh cut (clippers, falling clippings, "FRESH CUT" shine). The first time shows "SECRET FOUND · ZO THE BARBER".
 - Zo appears nowhere else (not on the cover, select screen or arena art).
 - Art: `game/assets/arenas/zos-barbershop*.webp`, `game/assets/ui/zo.webp`; originals in `docs/arena-originals/` and `docs/references/zo/`.
+- **1.8.1:** the haircut now shows a painted scene of the winning fighter in Zo's chair with Zo cutting (one Kling still per fighter, all 16, in `game/assets/ui/haircut/`). The cut-out version stays as a backup if a picture fails to load. Kling job IDs: `docs/zo-kling-jobs.txt`.

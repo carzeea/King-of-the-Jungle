@@ -445,6 +445,7 @@ THE FINAL BATTLE BEGINS.`},start)));
  else if(finalBoss){game.intro=2.4;banner('FINAL BOSS',`${picks[1].name} AWAITS IN ${arena.name}`,2.3,'#ff5a3a')}
  else if(tower&&tower.kind==='forgotten')banner(`ECHO ${tower.index+1}`,`${picks[1].name} · ${arena.name}`,1.8,'#b9a0ff');
  else banner(tower?`FIGHT ${tower.index+1}`:'ROUND 1',`${picks[0].name} VS ${picks[1].name} · ${arena.name}`,1.4);
+ if(arena.id==='zos-barbershop'&&mode==='cpu'&&picks[0]){const pre=new Image();pre.src=`assets/ui/haircut/${picks[0].id}.webp?v=18.1`}
  if(AU&&soundOn){AU.music('music.'+arena.id);if(tower&&tower.boss&&AU.setMusicIntensity)AU.setMusicIntensity(1);
   const pre=tower&&tower.index===tower.ladder.length-1?'voice.final-fight':(tower?null:'voice.round-one');
   if(AU.loaded('voice.fight')){                         // Holden: "Round one!" / "Final fight!" then "Fight!"
@@ -1613,11 +1614,22 @@ function haircut(f,next){
   g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(x.destination);o.start();l.start();buzz={x,o,g};g.gain.setTargetAtTime(.035,x.currentTime+.5,.08);g.gain.setTargetAtTime(0,x.currentTime+3.7,.08)}}catch(_){}
  const hair=[],glints=[];let lastSpawn=0;
  const portrait=new Image();portrait.src=winArt(f.id);
- standPose(f.id,body=>{const t0=performance.now();
+ // painted scene: the fighter in Zo's chair, Zo cutting (Kling stills, one per fighter); falls back to the cut-out scene
+ const still=new Image();let useStill=false,stillDone=false;still.onload=()=>{useStill=true;stillDone=true};still.onerror=()=>{stillDone=true};setTimeout(()=>{stillDone=true},4000);still.src=`assets/ui/haircut/${f.id}.webp?v=18.1`;
+ standPose(f.id,body=>{let t0=performance.now();
   const frame=t=>{if(done)return;const T=(t-t0)/1000;
    const W=cv.clientWidth||1100,H=cv.clientHeight||620,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
    c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
    if(bg&&bg.complete&&bg.naturalWidth){const s=Math.max(W/bg.width,H/bg.height)*(1+Math.min(T,8)*.004);c.drawImage(bg,(W-bg.width*s)/2,(H-bg.height*s)/2,bg.width*s,bg.height*s)}
+   if(!stillDone){t0=t;raf2=requestAnimationFrame(frame);return}
+   if(useStill){const z=1.02+Math.min(T,9)*.006,s2=Math.max(W/still.width,H/still.height)*z;c.drawImage(still,(W-still.width*s2)/2,(H-still.height*s2)*.35,still.width*s2,still.height*s2);
+    const bgd=c.createLinearGradient(0,H*.55,0,H);bgd.addColorStop(0,'rgba(0,0,0,0)');bgd.addColorStop(1,'rgba(0,0,0,.78)');c.fillStyle=bgd;c.fillRect(0,H*.55,W,H*.45);
+    if(T>3.8){if(glints.length<8&&Math.random()<.25)glints.push({x:W*(.3+Math.random()*.4),y:H*(.25+Math.random()*.25),t:T});const sz2=H*.08;
+     for(let i=glints.length-1;i>=0;i--){const g=glints[i],a=(T-g.t)/.7;if(a>1){glints.splice(i,1);continue}const q=sz2*Math.sin(a*Math.PI);c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,240,190,${1-a})`;
+      c.beginPath();c.moveTo(g.x,g.y-q);c.lineTo(g.x+q*.18,g.y);c.lineTo(g.x,g.y+q);c.lineTo(g.x-q*.18,g.y);c.closePath();c.fill();c.beginPath();c.moveTo(g.x-q,g.y);c.lineTo(g.x,g.y+q*.18);c.lineTo(g.x+q,g.y);c.lineTo(g.x,g.y-q*.18);c.closePath();c.fill();c.restore()}}
+    $('haircut').classList.toggle('fresh',T>3.8);$('haircut').style.setProperty('--rf',Math.min(1,T/.5));
+    if(T>.6){const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const any=pads.some(p=>p.buttons.some(b=>b.pressed));if(any&&!frame.held)return end();frame.held=any}else{frame.held=true}
+    raf2=requestAnimationFrame(frame);return}
    c.fillStyle='rgba(6,3,2,.5)';c.fillRect(0,0,W,H);
    const vg=c.createRadialGradient(W*.52,H*.6,H*.1,W*.52,H*.6,H*.95);vg.addColorStop(0,'rgba(255,200,110,.2)');vg.addColorStop(1,'rgba(0,0,0,.65)');c.fillStyle=vg;c.fillRect(0,0,W,H);
    // the fighter in Zo's chair
