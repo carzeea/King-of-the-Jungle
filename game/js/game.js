@@ -1663,8 +1663,8 @@ function playFinClip(id,next){
  const key=e=>{if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();end()}};
  box.classList.remove('hidden');AU&&AU.duckMusic&&AU.duckMusic(0);
  v.muted=!(typeof soundOn!=='undefined'&&soundOn);v.onerror=end;let flashed=false;v.ontimeupdate=null;v.onended=()=>setTimeout(end,500);$('finclip-skip').onclick=end;window.addEventListener('keydown',key,true);
- v.src=`assets/ui/finisher/${id}.mp4?v=21.3`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
- setTimeout(()=>{if(!done&&v.paused&&v.currentTime===0)end()},6000)}
+ v.src=`assets/ui/finisher/${id}.mp4?v=21.4`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
+ setTimeout(()=>{if(!done&&v.paused&&v.currentTime===0)end()},8000)}
 {const _finish=finish;finish=function(){if(game&&game.finPlaying)return;if(game&&!game.over&&!game.finPlayed&&zosOn()){const id=finClipFor();if(id){game.finPlayed=1;game.finPlaying=1;cancelAnimationFrame(raf);const g=game;return playFinClip(id,()=>{g.finPlaying=0;_finish()})}}return _finish.apply(this,arguments)}}
 
 /* ---------- Hidden: Zo's Barber Shop haircut (v1.8 — win a VS CPU match in Zo's Barber Shop) ----------
