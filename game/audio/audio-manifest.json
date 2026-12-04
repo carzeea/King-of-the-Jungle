@@ -931,6 +931,13 @@
    "used_for": "Fight music in Zo's Barber Shop",
    "source": "https://d8j0ntlcm91z4.cloudfront.net/user_3Lfi1yn0Y3VqxESIDjBOn3Galue/hf_20261106_221844_219e389f-ac9b-4601-a28f-b20073431c4f.mp3",
    "volume": 0.42
+  },
+  "sfx.clippers": {
+   "file": "sfx/clippers.mp3",
+   "label": "Electric hair clippers (loop) – Zo's Barber Shop haircut",
+   "used_for": "Plays on a loop during the hidden Zo's Barber Shop haircut",
+   "source": null,
+   "volume": 0.6
   }
  }
 }

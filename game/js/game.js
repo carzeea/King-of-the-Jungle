@@ -1592,7 +1592,7 @@ function recovery(f,next){
 const RAZOR_DUR=4.2;
 function zosOn(){return !!(game&&arena&&arena.id==='zos-barbershop'&&mode!=='online'&&mode!=='training')}
 // v2.1: real-looking finisher clips (assets/ui/finisher/<id>.mp4) for winners that have one; others keep the razor move
-const ZO_FIN=[]; // filled in once finisher clips are approved
+const ZO_FIN=[]; // turned on once finisher clips are approved (lion.mp4 is ready)
 function finClipFor(){if(!game)return null;const w=game.fighters.find(f=>f.hp>0||f.bars>1);return w&&ZO_FIN.includes(w.data.id)?w.data.id:null}
 function razorOn(){return zosOn()&&!finClipFor()}
 function razorShing(){try{if(typeof soundOn!=='undefined'&&!soundOn)return;const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),n=x.sampleRate*.45|0,b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0);
@@ -1633,12 +1633,28 @@ function drawRazor(){if(!game||!razorOn())return;const now=performance.now()/100
     if(f.dir>0)c.arc(cx-60,cy,150,-1.1,1.0);else c.arc(cx+60,cy,150,Math.PI-1.0,Math.PI+1.1);c.stroke()}
    c.restore()}}})}
 
+// Two gold shear blades sweep in from opposite corners and cross, cutting the screen in an X, then a gold burst
+function goldSlash(){const cv=$('finclip-slash');if(!cv)return;const c2=cv.getContext('2d'),t0=performance.now();
+ const W=cv.clientWidth||1280,H=cv.clientHeight||720,dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;c2.setTransform(dpr,0,0,dpr,0,0);
+ const sparks=[];for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,sp=200+Math.random()*900;sparks.push({x:W/2,y:H/2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.4+Math.random()*.5})}
+ const blade=(x0,y0,x1,y1,k,w)=>{const x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;
+  c2.save();c2.globalCompositeOperation='lighter';c2.lineCap='round';
+  for(const [lw,col] of [[w*3.2,'rgba(255,170,40,.25)'],[w*1.6,'rgba(255,215,110,.7)'],[w*.6,'rgba(255,250,225,1)']]){c2.strokeStyle=col;c2.lineWidth=lw;c2.beginPath();c2.moveTo(x0,y0);c2.lineTo(x,y);c2.stroke()}
+  c2.restore();return[x,y]};
+ const fr=now=>{const T=(now-t0)/1000;c2.clearRect(0,0,W,H);
+  const k=Math.min(1,T/.22),k2=Math.min(1,Math.max(0,(T-.07)/.22)),w=Math.max(6,H*.018);
+  blade(-W*.05,-H*.05,W*1.05,H*1.05,k,w);blade(W*1.05,-H*.05,-W*.05,H*1.05,k2,w);
+  if(T>.26){const a=Math.min(1,(T-.26)/.25),gl=c2.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.75);
+   gl.addColorStop(0,`rgba(255,250,225,${.95*a})`);gl.addColorStop(.35,`rgba(255,215,110,${.85*a})`);gl.addColorStop(1,`rgba(150,80,10,${.8*a})`);c2.fillStyle=gl;c2.fillRect(0,0,W,H);
+   const dt=1/60;c2.save();c2.globalCompositeOperation='lighter';sparks.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;p.l-=dt;if(p.l>0){c2.fillStyle=`rgba(255,240,180,${Math.min(1,p.l*2)})`;c2.fillRect(p.x,p.y,3,3)}});c2.restore()}
+  if(T<1.4)requestAnimationFrame(fr)};
+ cv.classList.add('on');requestAnimationFrame(fr)}
 function playFinClip(id,next){
  const box=$('finclip'),v=$('finclip-video');let done=false;
- const end=()=>{if(done)return;done=true;window.removeEventListener('keydown',key,true);try{v.pause();v.removeAttribute('src');v.load()}catch(_){}box.classList.add('hidden');AU&&AU.duckMusic&&AU.duckMusic(1);next()};
+ const end=()=>{if(done)return;done=true;window.removeEventListener('keydown',key,true);try{v.pause();v.removeAttribute('src');v.load()}catch(_){}box.classList.add('hidden');try{const q=$('finclip-slash');q.classList.remove('on');q.getContext('2d').clearRect(0,0,q.width,q.height)}catch(_){}AU&&AU.duckMusic&&AU.duckMusic(1);next()};
  const key=e=>{if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();end()}};
  box.classList.remove('hidden');AU&&AU.duckMusic&&AU.duckMusic(0);
- v.muted=!(typeof soundOn!=='undefined'&&soundOn);v.onended=end;v.onerror=end;$('finclip-skip').onclick=end;window.addEventListener('keydown',key,true);
+ v.muted=!(typeof soundOn!=='undefined'&&soundOn);v.onerror=end;let flashed=false;v.ontimeupdate=()=>{if(!flashed&&v.duration&&v.currentTime>v.duration-.45){flashed=true;goldSlash();razorShing();try{game&&(game.shake=.5)}catch(_){}}};v.onended=()=>setTimeout(end,700);$('finclip-skip').onclick=end;window.addEventListener('keydown',key,true);
  v.src=`assets/ui/finisher/${id}.mp4?v=21.0`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
  setTimeout(()=>{if(!done&&v.paused&&v.currentTime===0)end()},6000)}
 {const _finish=finish;finish=function(){if(game&&game.finPlaying)return;if(game&&!game.over&&!game.finPlayed&&zosOn()){const id=finClipFor();if(id){game.finPlayed=1;game.finPlaying=1;cancelAnimationFrame(raf);const g=game;return playFinClip(id,()=>{g.finPlaying=0;_finish()})}}return _finish.apply(this,arguments)}}
@@ -1661,20 +1677,21 @@ function haircut(f,next){
  let done=false,raf2=0,buzz=null;const cv=$('haircut-canvas'),c=cv.getContext('2d'),bg=arenaImg['zos-barbershop'];
  const first=!SAVE.get('zoFound',false);SAVE.set('zoFound',true);
  $('haircut-name').textContent=f.name+' GETS A FRESH CUT FROM ZO';$('haircut-secret').classList.toggle('hidden',!first);
- const stopBuzz=()=>{if(buzz){try{buzz.g.gain.setTargetAtTime(0,buzz.x.currentTime,.05);const b=buzz;setTimeout(()=>{try{b.o.stop();b.l.stop();if(!b.shared)b.x.close()}catch(_){}},300)}catch(_){}buzz=null}};
+ const stopBuzz=()=>{if(buzz){try{buzz.g.gain.setTargetAtTime(0,buzz.x.currentTime,.05);const b=buzz;setTimeout(()=>{try{b.srcs.forEach(q=>q.stop());if(!b.shared)b.x.close()}catch(_){}},300)}catch(_){}buzz=null}};
  const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf2);stopBuzz();try{const v=$('haircut-video');v.pause();v.removeAttribute('src');v.load()}catch(_){}window.removeEventListener('keydown',key,true);$('haircut').onclick=null;next()};
  const key=e=>{e.preventDefault();e.stopPropagation();end()};
  show('haircut');setTimeout(()=>{window.addEventListener('keydown',key,true);$('haircut').onclick=end},600);
- // clipper buzz (quiet, only with sound on)
- try{if(typeof soundOn!=='undefined'&&soundOn){const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),l=x.createOscillator(),lg=x.createGain(),g=x.createGain(),fl=x.createBiquadFilter();
-  o.type='sawtooth';o.frequency.value=118;l.frequency.value=31;lg.gain.value=7;l.connect(lg);lg.connect(o.frequency);fl.type='lowpass';fl.frequency.value=1400;
-  g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(x.destination);o.start();l.start();buzz={x,o,g,shared,l};g.gain.setTargetAtTime(.05,x.currentTime+.4,.08)}}catch(_){}
+ // clipper sound: looped recording-style clipper loop (audio/sfx/clippers.mp3); simple synth buzz only if it can't load
+ try{if(typeof soundOn!=='undefined'&&soundOn){const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),g=x.createGain();g.gain.value=0;g.connect(x.destination);buzz={x,g,shared,srcs:[]};const me=buzz;
+  const synth=()=>{if(buzz!==me)return;const o=x.createOscillator(),l=x.createOscillator(),lg=x.createGain(),fl=x.createBiquadFilter();o.type='sawtooth';o.frequency.value=120;l.frequency.value=31;lg.gain.value=7;l.connect(lg);lg.connect(o.frequency);fl.type='lowpass';fl.frequency.value=1400;o.connect(fl);fl.connect(g);o.start();l.start();me.srcs.push(o,l);g.gain.setTargetAtTime(.05,x.currentTime+.2,.08)};
+  (window.__clipBuf?Promise.resolve(window.__clipBuf):fetch('audio/sfx/clippers.mp3?v=20.2').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(ab=>x.decodeAudioData(ab)).then(bf=>window.__clipBuf=bf))
+   .then(bf=>{if(buzz!==me)return;const src=x.createBufferSource();src.buffer=bf;src.loop=true;src.connect(g);src.start();me.srcs.push(src);g.gain.setTargetAtTime(.55,x.currentTime+.3,.08)}).catch(synth)}}catch(_){}
  const hair=[],glints=[];let lastSpawn=0;
  const portrait=new Image();portrait.src=winArt(f.id);
  // painted scene: the fighter in Zo's chair, Zo cutting (Kling stills, one per fighter); falls back to the cut-out scene
  // v1.9: a short moving clip of the same scene plays when the fighter has one; the painted still is the backup
  const vid=$('haircut-video');let useVideo=false;vid.onplaying=()=>{useVideo=true};vid.onerror=()=>{useVideo=false};
- if(ZO_CLIPS.includes(f.id)){vid.muted=true;vid.loop=true;vid.src=`assets/ui/haircut/${f.id}.mp4?v=20.1`;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{})})}else vid.removeAttribute('src');
+ if(ZO_CLIPS.includes(f.id)){vid.muted=!(typeof soundOn!=='undefined'&&soundOn);vid.volume=.8;vid.loop=true;vid.src=`assets/ui/haircut/${f.id}.mp4?v=20.2`;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{})})}else vid.removeAttribute('src');
  const still=new Image();let useStill=false,stillDone=false;still.onload=()=>{useStill=true;stillDone=true};still.onerror=()=>{stillDone=true};setTimeout(()=>{stillDone=true},4000);still.src=`assets/ui/haircut/${f.id}.webp?v=18.1`;
  standPose(f.id,body=>{let t0=performance.now();
   const frame=t=>{if(done)return;const T=(t-t0)/1000;
