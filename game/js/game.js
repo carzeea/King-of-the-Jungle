@@ -1590,6 +1590,7 @@ function recovery(f,next){
 /* ---------- Hidden: Zo's Barber Shop haircut (v1.8 — win a VS CPU match in Zo's Barber Shop) ----------
    Zo never shows up anywhere else: not on the cover, select screen or stage art. He only appears here. */
 const ZO=new Image();let zoAsked=false;
+const ZO_CLIPS=['lion']; // fighters with a moving haircut clip in assets/ui/haircut/<id>.mp4
 // where each fighter's head sits in its trimmed standing pose (fraction of width, height) so Zo's clippers land on it
 const ZO_HEAD={badger:[.62,.07],crocodile:[.5,.12],elephant:[.55,.08],grizzly:[.42,.08],hippo:[.72,.13],hyena:[.42,.06],jaguar:[.68,.12],leopard:[.55,.15],lion:[.52,.07],tiger:[.55,.1],wolf:[.6,.12],majic:[.65,.08],snake:[.65,.1],eagle:[.75,.18],stag:[.48,.18],dolphin:[.62,.12]};
 function standPose(id,cb){
@@ -1605,7 +1606,7 @@ function haircut(f,next){
  const first=!SAVE.get('zoFound',false);SAVE.set('zoFound',true);
  $('haircut-name').textContent=f.name+' GETS A FRESH CUT FROM ZO';$('haircut-secret').classList.toggle('hidden',!first);
  const stopBuzz=()=>{if(buzz){try{buzz.g.gain.setTargetAtTime(0,buzz.x.currentTime,.05);setTimeout(()=>{try{buzz.o.stop();buzz.x.close()}catch(_){}},300)}catch(_){}buzz=null}};
- const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf2);stopBuzz();window.removeEventListener('keydown',key,true);$('haircut').onclick=null;next()};
+ const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf2);stopBuzz();try{const v=$('haircut-video');v.pause();v.removeAttribute('src');v.load()}catch(_){}window.removeEventListener('keydown',key,true);$('haircut').onclick=null;next()};
  const key=e=>{e.preventDefault();e.stopPropagation();end()};
  show('haircut');setTimeout(()=>{window.addEventListener('keydown',key,true);$('haircut').onclick=end},600);
  // clipper buzz (quiet, only with sound on)
@@ -1615,6 +1616,9 @@ function haircut(f,next){
  const hair=[],glints=[];let lastSpawn=0;
  const portrait=new Image();portrait.src=winArt(f.id);
  // painted scene: the fighter in Zo's chair, Zo cutting (Kling stills, one per fighter); falls back to the cut-out scene
+ // v1.9: a short moving clip of the same scene plays when the fighter has one; the painted still is the backup
+ const vid=$('haircut-video');let useVideo=false;vid.onplaying=()=>{useVideo=true;stopBuzz()};vid.onerror=()=>{useVideo=false};
+ if(ZO_CLIPS.includes(f.id)){vid.muted=!(typeof soundOn!=='undefined'&&soundOn);vid.loop=true;vid.src=`assets/ui/haircut/${f.id}.mp4?v=19.0`;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{})})}else vid.removeAttribute('src');
  const still=new Image();let useStill=false,stillDone=false;still.onload=()=>{useStill=true;stillDone=true};still.onerror=()=>{stillDone=true};setTimeout(()=>{stillDone=true},4000);still.src=`assets/ui/haircut/${f.id}.webp?v=18.1`;
  standPose(f.id,body=>{let t0=performance.now();
   const frame=t=>{if(done)return;const T=(t-t0)/1000;
@@ -1622,7 +1626,7 @@ function haircut(f,next){
    c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
    if(bg&&bg.complete&&bg.naturalWidth){const s=Math.max(W/bg.width,H/bg.height)*(1+Math.min(T,8)*.004);c.drawImage(bg,(W-bg.width*s)/2,(H-bg.height*s)/2,bg.width*s,bg.height*s)}
    if(!stillDone){t0=t;raf2=requestAnimationFrame(frame);return}
-   if(useStill){const z=1.02+Math.min(T,9)*.006,s2=Math.max(W/still.width,H/still.height)*z;c.drawImage(still,(W-still.width*s2)/2,(H-still.height*s2)*.35,still.width*s2,still.height*s2);
+   if(useStill||useVideo){if(useVideo)c.clearRect(0,0,W,H);else{const z=1.02+Math.min(T,9)*.006,s2=Math.max(W/still.width,H/still.height)*z;c.drawImage(still,(W-still.width*s2)/2,(H-still.height*s2)*.35,still.width*s2,still.height*s2);}
     const bgd=c.createLinearGradient(0,H*.55,0,H);bgd.addColorStop(0,'rgba(0,0,0,0)');bgd.addColorStop(1,'rgba(0,0,0,.78)');c.fillStyle=bgd;c.fillRect(0,H*.55,W,H*.45);
     if(T>3.8){if(glints.length<8&&Math.random()<.25)glints.push({x:W*(.3+Math.random()*.4),y:H*(.25+Math.random()*.25),t:T});const sz2=H*.08;
      for(let i=glints.length-1;i>=0;i--){const g=glints[i],a=(T-g.t)/.7;if(a>1){glints.splice(i,1);continue}const q=sz2*Math.sin(a*Math.PI);c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,240,190,${1-a})`;
