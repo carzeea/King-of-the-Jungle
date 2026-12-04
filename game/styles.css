@@ -1100,3 +1100,4 @@ body #touch-pad .pad-stars button.stu.ready{background:radial-gradient(circle at
 @keyframes hcpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 .haircut-screen .rec-cap{top:auto;bottom:8%}
 #haircut-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.haircut-screen{opacity:1!important}

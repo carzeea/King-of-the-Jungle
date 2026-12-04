@@ -396,3 +396,8 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - Art: `game/assets/arenas/zos-barbershop*.webp`, `game/assets/ui/zo.webp`; originals in `docs/arena-originals/` and `docs/references/zo/`.
 - **1.8.1:** the haircut now shows a painted scene of the winning fighter in Zo's chair with Zo cutting (one Kling still per fighter, all 16, in `game/assets/ui/haircut/`). The cut-out version stays as a backup if a picture fails to load. Kling job IDs: `docs/zo-kling-jobs.txt`.
 - **1.9:** the haircut can play a 5-second moving clip (Zo working the clippers) from `game/assets/ui/haircut/<id>.mp4`, listed in `ZO_CLIPS` in game.js. Fighters without a clip show the painted still. Clip so far: Lion.
+
+## Version 2.0 (2026-12-04): Zo's Razor finisher + moving haircuts
+- **Razor finisher:** a final KO in Zo's Barber Shop (any offline mode) ends with Zo's gold straight razor dropping in. The winner backs up to grab it, walks back and slashes the beaten fighter ("RAZOR FINISH · LINED UP AT ZO'S"). It replaces that fighter's normal finisher in this arena. Blood follows the BLOOD setting.
+- **Moving haircuts for all 16 fighters:** 5-second Kling clips in `game/assets/ui/haircut/<id>.mp4`, under 1 MB each. The painted stills stay as the backup.
+- **Clipper buzz** plays the whole time the haircut is on screen, through the game's own audio so it works on iPhone. The clip's own sound plays too.

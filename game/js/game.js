@@ -569,7 +569,7 @@ function update(dt){
   if(f.instinct>0){f.instinct=Math.max(0,f.instinct-dt);f.meter=f.instinct/8*100;if(!f.instinct)f.meter=0}
   const spd=(f.instinct?1.2:1)*(f.data.id==='majic'&&(((f.jungleRageT||0)>0||(f.ascendantT||0)>0)||(f.bossPhase||1)>=2)?1.12:1);
   if(f.hp<=0&&f.bars<=1){f.action='knockdown';f.koTime+=dt;physics(f,dt);return}
-  if(game.ko&&o.hp<=0&&o.bars<=1&&f.ground&&f.attack<=0&&f.stun<=0&&f.down<=0){f.winT=(f.winT||0)+dt;if(f.winT>.18){const fd=finDur(f);if(fd&&f.winT<.18+fd){f.action='finisher';f.finT=f.winT-.18;f.finOff=.18+fd;const gx=o.x-f.dir*FIN_GAP;if(f.finT<.5)f.x+=(gx-f.x)*Math.min(1,dt*10);f.vx=0;physics(f,dt);return}f.action='victory';physics(f,dt);return}}
+  if(game.ko&&o.hp<=0&&o.bars<=1&&f.ground&&f.attack<=0&&f.stun<=0&&f.down<=0){f.winT=(f.winT||0)+dt;if(f.winT>.18){if(razorOn()&&f.winT<.18+RAZOR_DUR){razorStep(f,o,f.winT-.18,dt);return}if(razorOn()){f.finOff=.18+RAZOR_DUR;f.action='victory';f.rz&&(f.rz.done=1);physics(f,dt);return}const fd=finDur(f);if(fd&&f.winT<.18+fd){f.action='finisher';f.finT=f.winT-.18;f.finOff=.18+fd;const gx=o.x-f.dir*FIN_GAP;if(f.finT<.5)f.x+=(gx-f.x)*Math.min(1,dt*10);f.vx=0;physics(f,dt);return}f.action='victory';physics(f,dt);return}}
   // ----- Knocked down (after an ender) -----
   if(f.down>0){f.down-=dt;f.action='down';physics(f,dt);if(f.down<=0)f.action='idle';return}
   // ----- Hitstun: the only thing you can do is try a Combo Breaker -----
@@ -1247,7 +1247,7 @@ function ultraStep(dt){
  }
 }
 function koFinish(o,f,ultra){
- if(game.ko)return;o.koTime=0;game.ko=ultra?3.2:2.2;if(o.bars<=1&&finDur(f)){game.ko+=FIN_DUR+1.2;setTimeout(()=>{if(game.ko)banner('FINISHER',(f.data.name||'').toUpperCase(),1.6,'#ffcf4a')},450)}
+ if(game.ko)return;o.koTime=0;game.ko=ultra?3.2:2.2;if(o.bars<=1&&razorOn()){game.ko+=RAZOR_DUR+.8}else if(o.bars<=1&&finDur(f)){game.ko+=FIN_DUR+1.2;setTimeout(()=>{if(game.ko)banner('FINISHER',(f.data.name||'').toUpperCase(),1.6,'#ffcf4a')},450)}
  AU&&AU.duckMusic(.4);if(!ultra)bleed(o.x,o.y-150,f.dir,14);
  if(!ultra){
   if(f.data.id==='leopard'){
@@ -1587,10 +1587,52 @@ function recovery(f,next){
    raf2=requestAnimationFrame(frame)};
   raf2=requestAnimationFrame(frame)})}
 
+/* ---------- v1.9: Zo's Razor finisher (final KO in Zo's Barber Shop, offline modes) ----------
+   The winner backs up to Zo's gold straight razor, takes it, walks back and slashes the beaten fighter. */
+const RAZOR_DUR=4.2;
+function razorOn(){return !!(game&&arena&&arena.id==='zos-barbershop'&&mode!=='online'&&mode!=='training')}
+function razorShing(){try{if(typeof soundOn!=='undefined'&&!soundOn)return;const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),n=x.sampleRate*.45|0,b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0);
+ for(let i=0;i<n;i++){const t=i/x.sampleRate;d[i]=(Math.random()*2-1)*Math.exp(-t*9)*.8+Math.sin(t*2*Math.PI*(5200-t*2600))*Math.exp(-t*6)*.35}
+ const src=x.createBufferSource(),bp=x.createBiquadFilter(),g=x.createGain();src.buffer=b;bp.type='bandpass';bp.frequency.value=4200;bp.Q.value=.9;g.gain.value=.5;src.connect(bp);bp.connect(g);g.connect(x.destination);src.start();if(!shared)setTimeout(()=>{try{x.close()}catch(_){}},900)}catch(_){}}
+function razorStep(f,o,T,dt){
+ if(!f.rz){const rx=Math.max(110,Math.min(990,f.x-f.dir*240));f.rz={x:rx,held:0,slashed:0,t0:T};banner("ZO'S RAZOR",'',1.2,'#ffd36b')}
+ const R=f.rz;R.T=T;f.vx=0;
+ const toward=(tx,spd)=>{const d=tx-f.x;if(Math.abs(d)<6){f.action='idle';f.move=0;return true}f.move=Math.sign(d);f.x+=Math.sign(d)*Math.min(Math.abs(d),spd*dt);f.walk=(f.walk||0)+spd*dt*.025;f.action='walk';return false};
+ if(T<.35){f.action='idle';f.move=0}
+ else if(!R.held){if(toward(R.x+f.dir*30,330)||T>1.5){R.held=1;R.heldT=T;f.action='idle';f.move=0}}
+ else if(T-R.heldT<.25){f.action='idle';f.move=0}
+ else if(!R.slashed){const gx=o.x-f.dir*FIN_GAP*.85;if(toward(gx,380)||T>3.05){R.slashed=1;R.slashT=T;f.move=0;f.action='attack_heavy';f.actionTotal=.6;f.actionTime=.6;setTimeout(()=>razorHit(f,o),170)}}
+ else{const k=T-R.slashT;if(k<.6){f.action='attack_heavy';f.actionTotal=.6;f.actionTime=Math.max(.001,.6-k)}else{f.action='victory';f.finOff=f.winT}}
+ physics(f,dt)}
+function razorHit(f,o){if(!game||!f.rz)return;f.rz.hitT=performance.now();const y=400+(o.y||0)-150;
+ game.shake=.45;game.flash=.55;razorShing();try{AU&&soundOn&&AU.sfx('sfx.claw',1)}catch(_){}
+ spark(o.x,y,'#ffe7a0',36);spark(o.x,y-30,'#ffffff',18);bleed(o.x,y,f.dir,22);
+ for(let k=0;k<26;k++)game.fx.push({x:o.x+(Math.random()-.5)*40,y:y-60+(Math.random()-.5)*40,vx:(Math.random()-.5)*260+f.dir*80,vy:-80-Math.random()*200,t:0,life:.8+Math.random()*.5,color:k%2?'#3a2410':'#7a5428'});
+ banner('RAZOR FINISH','LINED UP AT ZO\'S',1.9,'#ffd36b')}
+function drawRazorShape(x,y,ang,s,glow){c.save();c.translate(x,y);c.rotate(ang);
+ if(glow){c.save();c.globalCompositeOperation='lighter';const g=c.createRadialGradient(0,0,0,0,0,46*s);g.addColorStop(0,`rgba(255,220,130,${.45*glow})`);g.addColorStop(1,'rgba(255,220,130,0)');c.fillStyle=g;c.fillRect(-46*s,-46*s,92*s,92*s);c.restore()}
+ c.fillStyle='#1b1208';c.strokeStyle='#e8b95b';c.lineWidth=2*s;c.beginPath();c.roundRect?c.roundRect(-34*s,-5*s,34*s,10*s,4*s):c.rect(-34*s,-5*s,34*s,10*s);c.fill();c.stroke(); // handle
+ c.fillStyle='#e8b95b';c.beginPath();c.arc(0,0,3.2*s,0,7);c.fill(); // pivot
+ const bg=c.createLinearGradient(0,-7*s,0,7*s);bg.addColorStop(0,'#ffffff');bg.addColorStop(.5,'#c9ced6');bg.addColorStop(1,'#7d838c');c.fillStyle=bg;
+ c.beginPath();c.moveTo(2*s,-6*s);c.lineTo(40*s,-7*s);c.quadraticCurveTo(46*s,-1*s,40*s,6*s);c.lineTo(2*s,4*s);c.closePath();c.fill(); // blade
+ c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=1.2*s;c.beginPath();c.moveTo(4*s,4*s);c.lineTo(40*s,6*s);c.stroke();c.restore()}
+function drawRazor(){if(!game||!razorOn())return;const now=performance.now()/1000;
+ game.fighters.forEach(f=>{const R=f.rz;if(!R||R.done&&!R.hitT)return;const T=R.T||0;
+  if(!R.held){const drop=Math.min(1,T/.35),y=400-150-(1-drop)*260+Math.sin(now*3)*5;drawRazorShape(R.x,y,-.3+Math.sin(now*2)*.15,1.5,1);
+   if(drop<1)for(let k=0;k<3;k++){c.fillStyle='rgba(255,230,160,.8)';c.fillRect(R.x+(Math.random()-.5)*30,y-20-Math.random()*40,2,2)}}
+  else if(!R.done){const hx=f.x+f.dir*52,hy=400+(f.y||0)-185;let ang=f.dir>0?-.5:Math.PI+.5;
+   if(R.slashed){const k=Math.min(1,((R.T||0)-R.slashT)/.35);ang=f.dir>0?-1.4+k*2.6:Math.PI+1.4-k*2.6}
+   c.save();if(f.dir<0){c.translate(hx,hy);c.scale(1,-1);c.translate(-hx,-hy)}drawRazorShape(hx,hy,ang,1.7,R.slashed?0:.5+.5*Math.sin(now*8));c.restore()}
+  if(R.hitT){const a=(performance.now()-R.hitT)/1000;if(a<.55){const o=game.fighters.find(q=>q!==f),cx=o.x,cy=400+(o.y||0)-150,al=1-a/.55;
+   c.save();c.globalCompositeOperation='lighter';c.lineCap='round';
+   for(const [w,col] of [[26,`rgba(255,200,90,${.35*al})`],[10,`rgba(255,240,200,${.8*al})`],[3,`rgba(255,255,255,${al})`]]){c.strokeStyle=col;c.lineWidth=w;c.beginPath();
+    if(f.dir>0)c.arc(cx-60,cy,150,-1.1,1.0);else c.arc(cx+60,cy,150,Math.PI-1.0,Math.PI+1.1);c.stroke()}
+   c.restore()}}})}
+
 /* ---------- Hidden: Zo's Barber Shop haircut (v1.8 — win a VS CPU match in Zo's Barber Shop) ----------
    Zo never shows up anywhere else: not on the cover, select screen or stage art. He only appears here. */
 const ZO=new Image();let zoAsked=false;
-const ZO_CLIPS=['lion']; // fighters with a moving haircut clip in assets/ui/haircut/<id>.mp4
+const ZO_CLIPS=['lion','badger','crocodile','elephant','grizzly','hippo','hyena','jaguar','leopard','tiger','wolf','majic','snake','eagle','stag','dolphin']; // fighters with a moving haircut clip in assets/ui/haircut/<id>.mp4
 // where each fighter's head sits in its trimmed standing pose (fraction of width, height) so Zo's clippers land on it
 const ZO_HEAD={badger:[.62,.07],crocodile:[.5,.12],elephant:[.55,.08],grizzly:[.42,.08],hippo:[.72,.13],hyena:[.42,.06],jaguar:[.68,.12],leopard:[.55,.15],lion:[.52,.07],tiger:[.55,.1],wolf:[.6,.12],majic:[.65,.08],snake:[.65,.1],eagle:[.75,.18],stag:[.48,.18],dolphin:[.62,.12]};
 function standPose(id,cb){
@@ -1605,19 +1647,19 @@ function haircut(f,next){
  let done=false,raf2=0,buzz=null;const cv=$('haircut-canvas'),c=cv.getContext('2d'),bg=arenaImg['zos-barbershop'];
  const first=!SAVE.get('zoFound',false);SAVE.set('zoFound',true);
  $('haircut-name').textContent=f.name+' GETS A FRESH CUT FROM ZO';$('haircut-secret').classList.toggle('hidden',!first);
- const stopBuzz=()=>{if(buzz){try{buzz.g.gain.setTargetAtTime(0,buzz.x.currentTime,.05);setTimeout(()=>{try{buzz.o.stop();buzz.x.close()}catch(_){}},300)}catch(_){}buzz=null}};
+ const stopBuzz=()=>{if(buzz){try{buzz.g.gain.setTargetAtTime(0,buzz.x.currentTime,.05);const b=buzz;setTimeout(()=>{try{b.o.stop();b.l.stop();if(!b.shared)b.x.close()}catch(_){}},300)}catch(_){}buzz=null}};
  const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf2);stopBuzz();try{const v=$('haircut-video');v.pause();v.removeAttribute('src');v.load()}catch(_){}window.removeEventListener('keydown',key,true);$('haircut').onclick=null;next()};
  const key=e=>{e.preventDefault();e.stopPropagation();end()};
  show('haircut');setTimeout(()=>{window.addEventListener('keydown',key,true);$('haircut').onclick=end},600);
  // clipper buzz (quiet, only with sound on)
- try{if(typeof soundOn!=='undefined'&&soundOn){const x=new (window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),l=x.createOscillator(),lg=x.createGain(),g=x.createGain(),fl=x.createBiquadFilter();
+ try{if(typeof soundOn!=='undefined'&&soundOn){const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),l=x.createOscillator(),lg=x.createGain(),g=x.createGain(),fl=x.createBiquadFilter();
   o.type='sawtooth';o.frequency.value=118;l.frequency.value=31;lg.gain.value=7;l.connect(lg);lg.connect(o.frequency);fl.type='lowpass';fl.frequency.value=1400;
-  g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(x.destination);o.start();l.start();buzz={x,o,g};g.gain.setTargetAtTime(.035,x.currentTime+.5,.08);g.gain.setTargetAtTime(0,x.currentTime+3.7,.08)}}catch(_){}
+  g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(x.destination);o.start();l.start();buzz={x,o,g,shared,l};g.gain.setTargetAtTime(.05,x.currentTime+.4,.08)}}catch(_){}
  const hair=[],glints=[];let lastSpawn=0;
  const portrait=new Image();portrait.src=winArt(f.id);
  // painted scene: the fighter in Zo's chair, Zo cutting (Kling stills, one per fighter); falls back to the cut-out scene
  // v1.9: a short moving clip of the same scene plays when the fighter has one; the painted still is the backup
- const vid=$('haircut-video');let useVideo=false;vid.onplaying=()=>{useVideo=true;stopBuzz()};vid.onerror=()=>{useVideo=false};
+ const vid=$('haircut-video');let useVideo=false;vid.onplaying=()=>{useVideo=true};vid.onerror=()=>{useVideo=false};
  if(ZO_CLIPS.includes(f.id)){vid.muted=!(typeof soundOn!=='undefined'&&soundOn);vid.loop=true;vid.src=`assets/ui/haircut/${f.id}.mp4?v=19.0`;vid.play().catch(()=>{vid.muted=true;vid.play().catch(()=>{})})}else vid.removeAttribute('src');
  const still=new Image();let useStill=false,stillDone=false;still.onload=()=>{useStill=true;stillDone=true};still.onerror=()=>{stillDone=true};setTimeout(()=>{stillDone=true},4000);still.src=`assets/ui/haircut/${f.id}.webp?v=18.1`;
  standPose(f.id,body=>{let t0=performance.now();
@@ -2031,7 +2073,7 @@ function drawStains(){
   c.globalAlpha=s.a*.35;c.fillStyle='#c0262a';c.beginPath();c.ellipse(s.x-s.rx*.2,s.y-s.ry*.25,s.rx*.4,s.ry*.3,0,0,Math.PI*2);c.fill()}
  c.globalAlpha=1;
 }
-function drawFx(){
+function drawFx(){drawRazor();
  for(const p of game.fx){const k=1-p.t/p.life;
   if(p.kind==='spark'){c.strokeStyle=p.color;c.globalAlpha=k;c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-p.vx*.03,p.y-p.vy*.03);c.stroke()}
   else if(p.kind==='blood'){c.globalAlpha=1;c.fillStyle=p.shade<.5?'#8a0c10':'#b3161b';c.beginPath();
