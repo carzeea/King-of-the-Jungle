@@ -403,3 +403,9 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - **Clipper buzz** plays the whole time the haircut is on screen, through the game's own audio so it works on iPhone. The clip's own sound plays too.
 - **2.0.1:** took the sound out of all 16 haircut clips, because Kling had added mumbled nonsense voices. The game's clipper buzz is now the only haircut sound. Code for finisher clips (`ZO_FIN`, `assets/ui/finisher/<id>.mp4`) is in place but turned off until the clips are approved.
 - **2.0.2:** new clipper sound for the haircut (`audio/sfx/clippers.mp3`, made in code with a motor hum, blade chatter and cutting crunch, looped). The haircut clips' own sound is back on. The chair-toss + gold-shears finisher clip for the Lion (`assets/ui/finisher/lion.mp4`) and its gold X slash ending are built but stay off (`ZO_FIN` is empty) until approved.
+
+## Version 2.1 (2026-12-04): Shear Finish for all 16 fighters
+- A final KO in Zo's Barber Shop (offline modes) now plays the winner's own finisher clip (`game/assets/ui/finisher/<id>.mp4`, about 10 s): the winner throws the empty barber chair into the barber pole, twirls the gold shears, charges the screen, and gold lights up the screen to the end. Then, on a VS CPU win, the haircut plays.
+- Every clip is in the same arena. Each fighter's start frame copies the Lion's layout, and each scissors part continues from the last frame of that fighter's chair throw.
+- Both fighters' finisher clips start downloading when the match begins. If a clip can't play, the game skips straight to the results or haircut, and the razor move stays as the backup for any fighter without a clip.
+- Kling job IDs for everything are in `docs/zo-kling-jobs.txt`.

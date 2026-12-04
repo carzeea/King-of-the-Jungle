@@ -445,7 +445,7 @@ THE FINAL BATTLE BEGINS.`},start)));
  else if(finalBoss){game.intro=2.4;banner('FINAL BOSS',`${picks[1].name} AWAITS IN ${arena.name}`,2.3,'#ff5a3a')}
  else if(tower&&tower.kind==='forgotten')banner(`ECHO ${tower.index+1}`,`${picks[1].name} · ${arena.name}`,1.8,'#b9a0ff');
  else banner(tower?`FIGHT ${tower.index+1}`:'ROUND 1',`${picks[0].name} VS ${picks[1].name} · ${arena.name}`,1.4);
- if(arena.id==='zos-barbershop'&&mode==='cpu'&&picks[0]){const pre=new Image();pre.src=`assets/ui/haircut/${picks[0].id}.webp?v=18.1`}
+ if(arena.id==='zos-barbershop'&&mode!=='online'&&mode!=='training'&&picks[0]){try{const pre=new Image();pre.src=`assets/ui/haircut/${picks[0].id}.webp?v=18.1`;picks.forEach(p=>{if(p&&ZO_FIN.includes(p.id))fetch(`assets/ui/finisher/${p.id}.mp4?v=22.0`).catch(()=>{})})}catch(_){}}
  if(AU&&soundOn){AU.music('music.'+arena.id);if(tower&&tower.boss&&AU.setMusicIntensity)AU.setMusicIntensity(1);
   const pre=tower&&tower.index===tower.ladder.length-1?'voice.final-fight':(tower?null:'voice.round-one');
   if(AU.loaded('voice.fight')){                         // Holden: "Round one!" / "Final fight!" then "Fight!"
@@ -1592,7 +1592,7 @@ function recovery(f,next){
 const RAZOR_DUR=4.2;
 function zosOn(){return !!(game&&arena&&arena.id==='zos-barbershop'&&mode!=='online'&&mode!=='training')}
 // v2.1: real-looking finisher clips (assets/ui/finisher/<id>.mp4) for winners that have one; others keep the razor move
-const ZO_FIN=['lion'];
+const ZO_FIN=['lion','badger','crocodile','elephant','grizzly','hippo','hyena','jaguar','leopard','tiger','wolf','majic','snake','eagle','stag','dolphin'];
 function finClipFor(){if(!game)return null;const w=game.fighters.find(f=>f.hp>0||f.bars>1);return w&&ZO_FIN.includes(w.data.id)?w.data.id:null}
 function razorOn(){return zosOn()&&!finClipFor()}
 function razorShing(){try{if(typeof soundOn!=='undefined'&&!soundOn)return;const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),n=x.sampleRate*.45|0,b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0);
@@ -1663,8 +1663,8 @@ function playFinClip(id,next){
  const key=e=>{if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();end()}};
  box.classList.remove('hidden');AU&&AU.duckMusic&&AU.duckMusic(0);
  v.muted=!(typeof soundOn!=='undefined'&&soundOn);v.onerror=end;let flashed=false;v.ontimeupdate=null;v.onended=()=>setTimeout(end,500);$('finclip-skip').onclick=end;window.addEventListener('keydown',key,true);
- v.src=`assets/ui/finisher/${id}.mp4?v=21.4`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
- setTimeout(()=>{if(!done&&v.paused&&v.currentTime===0)end()},8000)}
+ v.src=`assets/ui/finisher/${id}.mp4?v=22.0`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
+ setTimeout(()=>{if(!done&&v.paused&&v.currentTime===0)end()},12000)}
 {const _finish=finish;finish=function(){if(game&&game.finPlaying)return;if(game&&!game.over&&!game.finPlayed&&zosOn()){const id=finClipFor();if(id){game.finPlayed=1;game.finPlaying=1;cancelAnimationFrame(raf);const g=game;return playFinClip(id,()=>{g.finPlaying=0;_finish()})}}return _finish.apply(this,arguments)}}
 
 /* ---------- Hidden: Zo's Barber Shop haircut (v1.8 — win a VS CPU match in Zo's Barber Shop) ----------
