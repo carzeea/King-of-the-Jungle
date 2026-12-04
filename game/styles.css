@@ -1091,3 +1091,10 @@ body #touch-pad .pad-stars button.stu.ready{background:radial-gradient(circle at
 #kotj-modal .gq-opt.on{border-color:#ffd77a;background:rgba(255,215,122,.14)}
 #kotj-modal .gq-opt span{letter-spacing:0;font-weight:500}
 @media (max-height:560px){#kotj-modal .gq-list{gap:5px}#kotj-modal .gq-opt{padding:5px 10px}#kotj-modal .gq-opt b{font-size:13.5px}#kotj-modal .gq-opt span{font-size:11.5px}}
+
+/* ---------- Version 1.8: hidden Zo's Barber Shop haircut ---------- */
+#haircut-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.haircut-screen .hc-fresh{display:none}.haircut-screen.fresh .hc-fresh{display:inline;animation:hcpop .45s cubic-bezier(.2,1.6,.4,1)}.haircut-screen.fresh .hc-cut{display:none}
+#haircut-name{margin:4px 0 0;font:800 clamp(11px,1.5vw,16px) Inter;letter-spacing:.2em;color:#f5ecd8;text-shadow:0 2px 6px #000}
+.hc-secret{display:inline-block;margin:10px 0 0;padding:5px 12px;border:1px solid #e8b95b;border-radius:6px;background:rgba(0,0,0,.55);font:900 clamp(10px,1.3vw,14px) Inter;letter-spacing:.3em;color:#ffd36b;animation:recblink 1.6s infinite}
+@keyframes hcpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}

@@ -4,7 +4,7 @@
    combo breakers with lockout, two life bars, DANGER state, Shadow moves, Instinct mode and
    cinematic ULTRA COMBO finishers. Plus: portraits, Badger sprites, touch, gamepad, CPU, Tower. */
 (()=>{
-const $=id=>document.getElementById(id), roster=KOTJ_ROSTER, screens=['menu','select','dojo','achievement-gallery','stage','fight','result','champion','story','online','recovery','rise','armory'];
+const $=id=>document.getElementById(id), roster=KOTJ_ROSTER, screens=['menu','select','dojo','achievement-gallery','stage','fight','result','champion','story','online','recovery','haircut','rise','armory'];
 let dojoChallenge={step:0,complete:false,medal:false};
 const DOJO_SIGNATURE_TRIALS={
  badger:{move:'badgerBreaker',label:'EARTHBREAKER',hint:'Land Badger’s Earthbreaker after a 3-hit combo.'},
@@ -55,7 +55,7 @@ function setGfx(v){GFX=v;try{localStorage.setItem('kotj-gfx',v)}catch(_){}RES.sc
 
 /* ---------- Arenas ---------- */
 const ARENAS=[{id:'jungle-temple',name:'JUNGLE TEMPLE'},{id:'inferno-fortress',name:'INFERNO FORTRESS'},{id:'frozen-kingdom',name:'FROZEN KINGDOM'},
- {id:'savage-plains',name:'SAVAGE PLAINS'},{id:'shadow-swamp',name:'SHADOW SWAMP'},{id:'caes-corner',name:"CAE'S CORNER"},{id:'tidal-kingdom',name:'THE TIDAL KINGDOM'},{id:'royal-colosseum',name:"MAJIC'S LAIR",lair:1}];
+ {id:'savage-plains',name:'SAVAGE PLAINS'},{id:'shadow-swamp',name:'SHADOW SWAMP'},{id:'caes-corner',name:"CAE'S CORNER"},{id:'tidal-kingdom',name:'THE TIDAL KINGDOM'},{id:'zos-barbershop',name:"ZO'S BARBER SHOP"},{id:'royal-colosseum',name:"MAJIC'S LAIR",lair:1}];
 const LAIR=ARENAS.find(a=>a.lair),FIGHT_ARENAS=ARENAS.filter(a=>!a.lair);
 // v17.1: arena paintings load when an arena is chosen/fought in, not all at start-up
 const arenaImg=new Proxy({},{get(t,id){if(!(id in t)&&typeof id==='string'&&ARENAS.some(a=>a.id===id)){const im=new Image();im.src='assets/arenas/'+id+'.webp?v=15.54';t[id]=im}return t[id]}});
@@ -1332,6 +1332,7 @@ function finish(){
  if(mode==='training'){show('fight');game.over=false;paused=false;time=99;$('timer').textContent='∞';raf=requestAnimationFrame(loop);return}
  else if(tower&&tower.done)champion(tower.player);
  else if(mode==='cpu'&&!tower&&arena.id==='caes-corner'&&p1won&&!draw_)recovery(picks[0],()=>show('result'));
+ else if(mode==='cpu'&&!tower&&arena.id==='zos-barbershop'&&p1won&&!draw_)haircut(picks[0],()=>show('result'));
  else show('result');
 }
 $('tower-next').onclick=()=>{
@@ -1580,6 +1581,73 @@ function recovery(f,next){
    }
    const fade=Math.min(1,T/.5);$('recovery').style.setProperty('--rf',fade);
    // stays up until the player taps, clicks, presses a key or a controller button
+   if(T>.6){const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const any=pads.some(p=>p.buttons.some(b=>b.pressed));
+    if(any&&!frame.held)return end();frame.held=any}else{frame.held=true}
+   raf2=requestAnimationFrame(frame)};
+  raf2=requestAnimationFrame(frame)})}
+
+/* ---------- Hidden: Zo's Barber Shop haircut (v1.8 — win a VS CPU match in Zo's Barber Shop) ----------
+   Zo never shows up anywhere else: not on the cover, select screen or stage art. He only appears here. */
+const ZO=new Image();let zoAsked=false;
+// where each fighter's head sits in its trimmed standing pose (fraction of width, height) so Zo's clippers land on it
+const ZO_HEAD={badger:[.62,.07],crocodile:[.5,.12],elephant:[.55,.08],grizzly:[.42,.08],hippo:[.72,.13],hyena:[.42,.06],jaguar:[.68,.12],leopard:[.55,.15],lion:[.52,.07],tiger:[.55,.1],wolf:[.6,.12],majic:[.65,.08],snake:[.65,.1],eagle:[.75,.18],stag:[.48,.18],dolphin:[.62,.12]};
+function standPose(id,cb){
+ const a=HD[id]&&(HD[id].anims.idle||HD[id].anims.victory);if(!a)return cb(null);const [n,fw,fh]=a,file=HD[id].anims.idle?'idle':'victory';const im=new Image();
+ im.onload=()=>{const c=document.createElement('canvas');c.width=fw;c.height=fh;const x=c.getContext('2d');x.drawImage(im,0,0,fw,fh,0,0,fw,fh);
+  const d=x.getImageData(0,0,fw,fh).data;let x0=fw,y0=fh,x1=0,y1=0;
+  for(let y=0;y<fh;y++)for(let X=0;X<fw;X++)if(d[(y*fw+X)*4+3]>60){if(X<x0)x0=X;if(X>x1)x1=X;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<=x0)return cb(null);const o=document.createElement('canvas');o.width=x1-x0+1;o.height=y1-y0+1;o.getContext('2d').drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);cb(o)};
+ im.onerror=()=>cb(null);im.src=`assets/characters/${id}/frames-hd/${file}.webp?v=6.4`}
+function haircut(f,next){
+ if(!zoAsked){zoAsked=true;ZO.src='assets/ui/zo.webp?v=18.0'}
+ let done=false,raf2=0,buzz=null;const cv=$('haircut-canvas'),c=cv.getContext('2d'),bg=arenaImg['zos-barbershop'];
+ const first=!SAVE.get('zoFound',false);SAVE.set('zoFound',true);
+ $('haircut-name').textContent=f.name+' GETS A FRESH CUT FROM ZO';$('haircut-secret').classList.toggle('hidden',!first);
+ const stopBuzz=()=>{if(buzz){try{buzz.g.gain.setTargetAtTime(0,buzz.x.currentTime,.05);setTimeout(()=>{try{buzz.o.stop();buzz.x.close()}catch(_){}},300)}catch(_){}buzz=null}};
+ const end=()=>{if(done)return;done=true;cancelAnimationFrame(raf2);stopBuzz();window.removeEventListener('keydown',key,true);$('haircut').onclick=null;next()};
+ const key=e=>{e.preventDefault();e.stopPropagation();end()};
+ show('haircut');setTimeout(()=>{window.addEventListener('keydown',key,true);$('haircut').onclick=end},600);
+ // clipper buzz (quiet, only with sound on)
+ try{if(typeof soundOn!=='undefined'&&soundOn){const x=new (window.AudioContext||window.webkitAudioContext)(),o=x.createOscillator(),l=x.createOscillator(),lg=x.createGain(),g=x.createGain(),fl=x.createBiquadFilter();
+  o.type='sawtooth';o.frequency.value=118;l.frequency.value=31;lg.gain.value=7;l.connect(lg);lg.connect(o.frequency);fl.type='lowpass';fl.frequency.value=1400;
+  g.gain.value=0;o.connect(fl);fl.connect(g);g.connect(x.destination);o.start();l.start();buzz={x,o,g};g.gain.setTargetAtTime(.035,x.currentTime+.5,.08);g.gain.setTargetAtTime(0,x.currentTime+3.7,.08)}}catch(_){}
+ const hair=[],glints=[];let lastSpawn=0;
+ const portrait=new Image();portrait.src=winArt(f.id);
+ standPose(f.id,body=>{const t0=performance.now();
+  const frame=t=>{if(done)return;const T=(t-t0)/1000;
+   const W=cv.clientWidth||1100,H=cv.clientHeight||620,dpr=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+   c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+   if(bg&&bg.complete&&bg.naturalWidth){const s=Math.max(W/bg.width,H/bg.height)*(1+Math.min(T,8)*.004);c.drawImage(bg,(W-bg.width*s)/2,(H-bg.height*s)/2,bg.width*s,bg.height*s)}
+   c.fillStyle='rgba(6,3,2,.5)';c.fillRect(0,0,W,H);
+   const vg=c.createRadialGradient(W*.52,H*.6,H*.1,W*.52,H*.6,H*.95);vg.addColorStop(0,'rgba(255,200,110,.2)');vg.addColorStop(1,'rgba(0,0,0,.65)');c.fillStyle=vg;c.fillRect(0,0,W,H);
+   // the fighter in Zo's chair
+   let fx=W*.6,fy=H*.97,fw=0,fh=0,headX=fx,headY=H*.4;
+   if(body){fh=Math.min(H*.6,W*.5*body.height/body.width);fw=fh*body.width/body.height;const bx=fx-fw/2,by=fy-fh;
+    c.fillStyle='rgba(0,0,0,.5)';c.beginPath();c.ellipse(fx,fy,fw*.5,fh*.04,0,0,7);c.fill();
+    const br=1+Math.sin(T*2)*.005;c.drawImage(body,bx,by+fh*(1-br),fw,fh*br);{const hp=ZO_HEAD[f.id]||[.55,.1];headX=bx+fw*hp[0];headY=by+fh*hp[1]}
+   }else if(portrait.complete&&portrait.naturalWidth){const r=H*.22;c.save();c.beginPath();c.arc(fx,H*.52,r,0,7);c.clip();c.drawImage(portrait,fx-r,H*.52-r,r*2,r*2);c.restore();c.strokeStyle='#e8b95b';c.lineWidth=4;c.beginPath();c.arc(fx,H*.52,r,0,7);c.stroke();headX=fx;headY=H*.38;fh=r*2;fw=r*2}
+   // Zo, beside the chair
+   if(ZO.complete&&ZO.naturalWidth){const zh=Math.min(H*.74,W*.36*ZO.height/ZO.width),zw=zh*ZO.width/ZO.height,zx=Math.max(W*.02,fx-fw*.5-zw*.98),zy=H*1.02-zh+Math.sin(T*1.7)*zh*.004;
+    c.drawImage(ZO,zx,zy,zw,zh)}
+   // clippers working around the head
+   const cutting=T>.5&&T<3.8,sz=Math.max(22,(fh||H*.4)*.13);
+   if(cutting){const k=T*2.2,cx=headX+Math.sin(k)*sz*.7+(Math.random()-.5)*2,cy=headY-sz*.35+Math.cos(k*1.3)*sz*.35+(Math.random()-.5)*2,ang=-.5+Math.sin(k*.8)*.35;
+    c.save();c.globalCompositeOperation='lighter';const cgl=c.createRadialGradient(cx,cy,0,cx,cy,sz*1.1);cgl.addColorStop(0,'rgba(255,215,120,.35)');cgl.addColorStop(1,'rgba(255,215,120,0)');c.fillStyle=cgl;c.fillRect(cx-sz*1.1,cy-sz*1.1,sz*2.2,sz*2.2);c.restore();
+    c.save();c.translate(cx,cy);c.rotate(ang);c.strokeStyle='#e8b95b';c.lineWidth=2;
+    c.fillStyle='#111';c.beginPath();c.roundRect?c.roundRect(-sz*.28,-sz*.1,sz*.56,sz*1.15,sz*.18):c.rect(-sz*.28,-sz*.1,sz*.56,sz*1.15);c.fill();c.stroke();
+    c.fillStyle='#e8b95b';c.fillRect(-sz*.28,sz*.35,sz*.56,sz*.08);c.fillStyle='#c9ccd2';c.fillRect(-sz*.32,-sz*.22,sz*.64,sz*.14);
+    c.fillStyle='#8a8d93';for(let q=0;q<7;q++)c.fillRect(-sz*.3+q*sz*.09,-sz*.3,sz*.045,sz*.09);c.restore();
+    if(T-lastSpawn>.03){lastSpawn=T;for(let q=0;q<5;q++)hair.push({x:cx+(Math.random()-.5)*sz*.5,y:cy-sz*.2,vx:(Math.random()-.5)*60,vy:-20-Math.random()*40,r:Math.random()*Math.PI,l:sz*(.1+Math.random()*.12),life:0})}}
+   // falling clippings
+   const dt=1/60;for(let i=hair.length-1;i>=0;i--){const h=hair[i];h.life+=dt;h.vy+=420*dt;h.vx*=.98;h.x+=h.vx*dt;h.y+=h.vy*dt;h.r+=dt*4;
+    if(h.y>fy||h.life>2.5){hair.splice(i,1);continue}c.save();c.translate(h.x,h.y);c.rotate(h.r);c.strokeStyle=i%3?'#2a1a0e':'#6b4a24';c.lineWidth=2;c.beginPath();c.moveTo(-h.l/2,0);c.lineTo(h.l/2,0);c.stroke();c.restore()}
+   // fresh-cut shine
+   if(T>3.8){if(glints.length<6&&Math.random()<.2)glints.push({x:headX+(Math.random()-.5)*sz*1.6,y:headY+(Math.random()-.4)*sz,t:T});
+    for(let i=glints.length-1;i>=0;i--){const g=glints[i],a=(T-g.t)/.7;if(a>1){glints.splice(i,1);continue}const s=sz*.45*Math.sin(a*Math.PI);
+     c.save();c.globalCompositeOperation='lighter';c.fillStyle=`rgba(255,240,190,${1-a})`;c.beginPath();c.moveTo(g.x,g.y-s);c.lineTo(g.x+s*.18,g.y);c.lineTo(g.x,g.y+s);c.lineTo(g.x-s*.18,g.y);c.closePath();c.fill();
+     c.beginPath();c.moveTo(g.x-s,g.y);c.lineTo(g.x,g.y+s*.18);c.lineTo(g.x+s,g.y);c.lineTo(g.x,g.y-s*.18);c.closePath();c.fill();c.restore()}}
+   $('haircut').classList.toggle('fresh',T>3.8);
+   $('haircut').style.setProperty('--rf',Math.min(1,T/.5));
    if(T>.6){const pads=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];const any=pads.some(p=>p.buttons.some(b=>b.pressed));
     if(any&&!frame.held)return end();frame.held=any}else{frame.held=true}
    raf2=requestAnimationFrame(frame)};

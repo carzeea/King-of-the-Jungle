@@ -924,6 +924,13 @@
    "line": "You can't be king!",
    "voice": "Kling-generated announcer (stand-in until Holden records it)",
    "recorded": true
+  },
+  "music.zos-barbershop": {
+   "file": "music/arena-2-inferno-fortress.mp3",
+   "label": "Arena 8 – Zo's Barber Shop (uses the Inferno Fortress track for now)",
+   "used_for": "Fight music in Zo's Barber Shop",
+   "source": "https://d8j0ntlcm91z4.cloudfront.net/user_3Lfi1yn0Y3VqxESIDjBOn3Galue/hf_20261106_221844_219e389f-ac9b-4601-a28f-b20073431c4f.mp3",
+   "volume": 0.42
   }
  }
 }

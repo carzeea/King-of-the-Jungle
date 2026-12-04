@@ -9,7 +9,7 @@
   <meta property="og:description" content="All walks of earth. One throne. Can you climb the Tower? Free in your browser on phone, PC or controller. No download.">
   <meta property="og:image" content="https://kingofthejunglegame.netlify.app/og-cover.jpg?v=3"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://kingofthejunglegame.netlify.app/og-cover.jpg?v=3">
-  <link rel="stylesheet" href="styles.css?v=17.0"><link rel="stylesheet" href="armory.css?v=17.1">
+  <link rel="stylesheet" href="styles.css?v=18.0"><link rel="stylesheet" href="armory.css?v=17.1">
 <script src="ios-helper.js?v=1" data-game="King of the Jungle"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
   s.addEventListener('pointerdown',go);addEventListener('keydown',function(e){if(!done){go(e)}},{capture:true,once:true});(function pad(){if(done)return;var g=navigator.getGamepads?[].slice.call(navigator.getGamepads()):[];if(g.some(function(x){return x&&x.buttons.some(function(b){return b.pressed})})){go();return}requestAnimationFrame(pad)})()})();</script>
   <div id="backdrop" aria-hidden="true"><div class="bd-img bd-a"></div><div class="bd-img bd-b"></div><div class="bd-rays"></div><div class="bd-vignette"></div><canvas id="bd-embers"></canvas></div>
   <main id="app">
-    <header class="topbar"><img class="brand-crown" src="assets/ui/crown.webp" alt=""><div><div class="eyebrow">A LEGACY UNLEASHED</div><h1>KING OF THE JUNGLE</h1></div><div class="build-tag">VERSION 1.7</div></header>
+    <header class="topbar"><img class="brand-crown" src="assets/ui/crown.webp" alt=""><div><div class="eyebrow">A LEGACY UNLEASHED</div><h1>KING OF THE JUNGLE</h1></div><div class="build-tag">VERSION 1.8</div></header>
     <section id="menu" class="screen cover">
       <div class="cover-bg"></div><div class="cover-rays"></div><canvas id="embers" class="cover-embers"></canvas><div class="cover-vignette"></div>
       <div class="cover-hero"><div class="hero-glow"></div><img src="assets/characters/lion/lion-hero.webp" alt="The Lion, King of the Jungle"></div>
@@ -44,7 +44,7 @@
         </div>
       </div>
       <div class="cover-roster"><span>ALL WALKS OF EARTH · ONE THRONE</span><div id="cover-faces"></div></div>
-      <div class="cover-meta"><span id="cover-build">VERSION 1.7</span><span>© King of the Jungle · J. Hardy</span></div>
+      <div class="cover-meta"><span id="cover-build">VERSION 1.8</span><span>© King of the Jungle · J. Hardy</span></div>
     </section>
     <section id="select" class="screen hidden v2sel">
       <div class="select-title"><img class="st-crown" src="assets/ui/crown.webp" alt=""><h2 class="st-main">KING <small>OF THE</small> JUNGLE</h2><p class="st-sub">CHARACTER SELECT</p><p id="select-instruction">Player 1: choose a fighter</p></div>
@@ -93,6 +93,7 @@
     <section id="story" class="screen story-screen hidden"><div id="story-fig" class="story-fig"></div><div class="story-card"><img id="story-face" alt=""><p class="eyebrow" id="story-eyebrow"></p><h2 id="story-title"></h2><div id="story-text"></div><button id="story-next" class="primary">CONTINUE</button></div></section>
     <section id="champion" class="screen champion-screen hidden"><canvas id="champ-canvas"></canvas><div class="champ-text"><p class="eyebrow">TOWER CONQUERED</p><h2>KING OF THE JUNGLE</h2><p class="champ-name" id="champ-name"></p><p id="champ-copy"></p><p id="champ-crowns" class="champ-crowns"></p><p id="champ-unlock" class="champ-unlock hidden">NEW FIGHTER UNLOCKED · MAJIC IS NOW PLAYABLE</p></div><aside id="champ-hall" class="champ-hall" aria-label="Hall of Champions"></aside><aside id="champ-record-board" class="champ-record-board" aria-label="Jungle record board"></aside><div id="champ-credits" class="champ-credits"></div><button id="champ-continue" class="primary champ-continue">CONTINUE</button></section>
     <section id="rise" class="screen hidden rise-screen"><video id="rise-video" playsinline preload="none" poster="assets/cinema/rise-poster.jpg"></video><button id="rise-play" class="rise-play hidden">▶ PLAY</button><button id="rise-skip" class="rise-skip">SKIP ▸</button></section>
+    <section id="haircut" class="screen hidden recovery-screen haircut-screen"><canvas id="haircut-canvas"></canvas><div class="rec-cap"><p class="rec-eyebrow">ZO'S BARBER SHOP</p><h2><span class="hc-cut">IN THE CHAIR</span><span class="hc-fresh">FRESH CUT</span></h2><p id="haircut-name"></p><p id="haircut-secret" class="hc-secret hidden">SECRET FOUND · ZO THE BARBER</p></div><p class="rec-skip">TAP OR PRESS ANY BUTTON TO CONTINUE</p></section>
     <section id="recovery" class="screen hidden recovery-screen"><canvas id="recovery-canvas"></canvas><div class="rec-cap"><p class="rec-eyebrow">CAE'S CORNER</p><h2>RECOVERY TIME</h2><p id="recovery-name"></p></div><p class="rec-skip">TAP OR PRESS ANY BUTTON TO CONTINUE</p></section>
     <section id="online" class="screen hidden online-screen">
       <div class="select-title"><img class="st-crown" src="assets/ui/crown.webp" alt=""><h2 class="st-main">PLAY <small>ONLINE</small></h2><p class="st-sub">FIGHT A FRIEND</p></div>
@@ -117,7 +118,7 @@
     <section id="armory" class="screen hidden armory-screen"></section>
     <footer><span>© KING OF THE JUNGLE</span><span>Created and Developed by J. Hardy</span></footer>
   </main>
-  <script src="js/roster.js?v=15.51"></script><script src="js/story.js?v=15.51"></script><script src="js/sprites-hd.js?v=15.54"></script><script src="js/sprites-md.js?v=16.5"></script><script src="js/peaks.js?v=15.54"></script><script src="js/audio.js?v=9.12"></script><script src="js/hitboxes.js?v=15.54"></script><script src="js/net.js?v=7.1"></script><script src="js/game.js?v=17.1"></script><script src="js/tint.js?v=15.51"></script><script src="js/armory.js?v=17.1"></script>
+  <script src="js/roster.js?v=15.51"></script><script src="js/story.js?v=15.51"></script><script src="js/sprites-hd.js?v=15.54"></script><script src="js/sprites-md.js?v=16.5"></script><script src="js/peaks.js?v=15.54"></script><script src="js/audio.js?v=9.12"></script><script src="js/hitboxes.js?v=15.54"></script><script src="js/net.js?v=7.1"></script><script src="js/game.js?v=18.0"></script><script src="js/tint.js?v=15.51"></script><script src="js/armory.js?v=17.1"></script>
   <script src="js/landscape.js?v=10.41"></script>
 <script>(function(){var last=0;
 document.addEventListener('gesturestart',function(e){e.preventDefault()},{passive:false});

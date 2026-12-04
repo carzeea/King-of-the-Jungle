@@ -388,3 +388,9 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - **First visit goes straight into a fight:** a brand-new player's first tap starts a guided Lion vs Wolf fight in the Jungle Temple with the existing tutorial coaching. Returning players land on the menu as before.
 - **NEXT UP box on the results screen:** shows how many wins are left in the Tower, how many Jungle Coins until the next aura (or that you can afford it), and the daily first-win bonus.
 - **Analytics ready (off for now):** `game/js/track.js` sends title view, start tap, menu picks, first/second fight started, fight finished, and Tower cleared events to Google Analytics once a Measurement ID (G-…) is pasted into it. A one-line notice appears on the cover when it's on. Add `?trackdebug` to the address to see events in the browser console.
+
+## Version 1.8 (2026-12-04): Zo's Barber Shop
+- New arena: **Zo's Barber Shop** (8th fight arena, before Majic's Lair). Shows in stage select, Random and Tower rotation. Music reuses the Cae's Corner track for now.
+- Hidden: win a **VS CPU** match in Zo's Barber Shop and Zo the barber appears and gives your fighter a fresh cut (clippers, falling clippings, "FRESH CUT" shine). The first time shows "SECRET FOUND · ZO THE BARBER".
+- Zo appears nowhere else (not on the cover, select screen or arena art).
+- Art: `game/assets/arenas/zos-barbershop*.webp`, `game/assets/ui/zo.webp`; originals in `docs/arena-originals/` and `docs/references/zo/`.
