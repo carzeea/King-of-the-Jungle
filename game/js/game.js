@@ -1592,7 +1592,7 @@ function recovery(f,next){
 const RAZOR_DUR=4.2;
 function zosOn(){return !!(game&&arena&&arena.id==='zos-barbershop'&&mode!=='online'&&mode!=='training')}
 // v2.1: real-looking finisher clips (assets/ui/finisher/<id>.mp4) for winners that have one; others keep the razor move
-const ZO_FIN=[]; // turned on once finisher clips are approved (lion.mp4 is ready)
+const ZO_FIN=['lion'];
 function finClipFor(){if(!game)return null;const w=game.fighters.find(f=>f.hp>0||f.bars>1);return w&&ZO_FIN.includes(w.data.id)?w.data.id:null}
 function razorOn(){return zosOn()&&!finClipFor()}
 function razorShing(){try{if(typeof soundOn!=='undefined'&&!soundOn)return;const shared=!!(AU&&AU.unlock&&AU.unlock()),x=shared?AU.unlock():new (window.AudioContext||window.webkitAudioContext)(),n=x.sampleRate*.45|0,b=x.createBuffer(1,n,x.sampleRate),d=b.getChannelData(0);
@@ -1633,29 +1633,37 @@ function drawRazor(){if(!game||!razorOn())return;const now=performance.now()/100
     if(f.dir>0)c.arc(cx-60,cy,150,-1.1,1.0);else c.arc(cx+60,cy,150,Math.PI-1.0,Math.PI+1.1);c.stroke()}
    c.restore()}}})}
 
-// Two gold shear blades sweep in from opposite corners and cross, cutting the screen in an X, then a gold burst
+// Polished gold crescent (same look as the razor finisher's arc) sweeps across the whole screen, then the banner
 function goldSlash(){const cv=$('finclip-slash');if(!cv)return;const c2=cv.getContext('2d'),t0=performance.now();
  const W=cv.clientWidth||1280,H=cv.clientHeight||720,dpr=Math.min(2,devicePixelRatio||1);cv.width=W*dpr;cv.height=H*dpr;c2.setTransform(dpr,0,0,dpr,0,0);
- const sparks=[];for(let i=0;i<70;i++){const a=Math.random()*Math.PI*2,sp=200+Math.random()*900;sparks.push({x:W/2,y:H/2,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:.4+Math.random()*.5})}
- const blade=(x0,y0,x1,y1,k,w)=>{const x=x0+(x1-x0)*k,y=y0+(y1-y0)*k;
-  c2.save();c2.globalCompositeOperation='lighter';c2.lineCap='round';
-  for(const [lw,col] of [[w*3.2,'rgba(255,170,40,.25)'],[w*1.6,'rgba(255,215,110,.7)'],[w*.6,'rgba(255,250,225,1)']]){c2.strokeStyle=col;c2.lineWidth=lw;c2.beginPath();c2.moveTo(x0,y0);c2.lineTo(x,y);c2.stroke()}
-  c2.restore();return[x,y]};
+ // big arc: centre below-left of the screen so the crescent runs from lower-left up across to the right edge
+ const cx=-W*.1,cy=H*1.25,R=Math.hypot(W*.5-cx,H*.5-cy),A0=-Math.PI/2-.12,A1=.06,thick=H*.085,sparks=[];
+ const crescent=(a0,a1,th)=>{const n=48;c2.beginPath();for(let i=0;i<=n;i++){const u=i/n,a=a0+(a1-a0)*u,w=th*Math.sin(Math.PI*Math.min(1,u*1.15));c2.lineTo(cx+Math.cos(a)*(R+w*.5),cy+Math.sin(a)*(R+w*.5))}
+  for(let i=n;i>=0;i--){const u=i/n,a=a0+(a1-a0)*u,w=th*Math.sin(Math.PI*Math.min(1,u*1.15));c2.lineTo(cx+Math.cos(a)*(R-w*.5),cy+Math.sin(a)*(R-w*.5))}c2.closePath()};
  const fr=now=>{const T=(now-t0)/1000;c2.clearRect(0,0,W,H);
-  const k=Math.min(1,T/.22),k2=Math.min(1,Math.max(0,(T-.07)/.22)),w=Math.max(6,H*.018);
-  blade(-W*.05,-H*.05,W*1.05,H*1.05,k,w);blade(W*1.05,-H*.05,-W*.05,H*1.05,k2,w);
-  if(T>.26){const a=Math.min(1,(T-.26)/.25),gl=c2.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.75);
-   gl.addColorStop(0,`rgba(255,250,225,${.95*a})`);gl.addColorStop(.35,`rgba(255,215,110,${.85*a})`);gl.addColorStop(1,`rgba(150,80,10,${.8*a})`);c2.fillStyle=gl;c2.fillRect(0,0,W,H);
-   const dt=1/60;c2.save();c2.globalCompositeOperation='lighter';sparks.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;p.l-=dt;if(p.l>0){c2.fillStyle=`rgba(255,240,180,${Math.min(1,p.l*2)})`;c2.fillRect(p.x,p.y,3,3)}});c2.restore()}
-  if(T<1.4)requestAnimationFrame(fr)};
+  const k=Math.min(1,T/.2),e=1-Math.pow(1-k,3),aEnd=A0+(A1-A0)*e,fade=T<.75?1:Math.max(0,1-(T-.75)/.45);
+  if(T<.12){c2.fillStyle=`rgba(255,248,220,${(.12-T)/.12*.55})`;c2.fillRect(0,0,W,H)}
+  c2.save();c2.globalAlpha=fade;c2.globalCompositeOperation='lighter';
+  c2.shadowColor='rgba(255,190,70,1)';c2.shadowBlur=60;crescent(A0,aEnd,thick*2.6);c2.fillStyle='rgba(255,170,40,.28)';c2.fill();
+  c2.shadowBlur=30;crescent(A0,aEnd,thick*1.35);const gr=c2.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#fff6d0');gr.addColorStop(.5,'#ffd36b');gr.addColorStop(1,'#d98a1e');c2.fillStyle=gr;c2.fill();
+  c2.shadowBlur=12;crescent(A0,aEnd,thick*.45);c2.fillStyle='rgba(255,255,255,.95)';c2.fill();c2.restore();
+  // sparks shed off the leading edge
+  if(k<1)for(let i=0;i<5;i++){const a=aEnd-.02*Math.random();sparks.push({x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,vx:(Math.random()-.3)*500,vy:(Math.random()-.8)*500,l:.5+Math.random()*.4})}
+  c2.save();c2.globalCompositeOperation='lighter';sparks.forEach(p=>{p.x+=p.vx/60;p.y+=p.vy/60;p.vy+=900/60;p.l-=1/60;if(p.l>0){c2.fillStyle=`rgba(255,235,170,${Math.min(1,p.l*2)*fade})`;c2.beginPath();c2.arc(p.x,p.y,2.2,0,7);c2.fill()}});c2.restore();
+  // banner in the game's style
+  if(T>.22){const bk=Math.min(1,(T-.22)/.18),sc=1.5-.5*bk,ba=Math.min(bk,T<1.05?1:Math.max(0,1-(T-1.05)/.3));c2.save();c2.translate(W/2,H*.5);c2.scale(sc,sc);c2.globalAlpha=ba;c2.textAlign='center';
+   const fs=Math.round(H*.13);c2.font=`900 ${fs}px Impact,"Barlow Condensed",sans-serif`;c2.lineWidth=fs*.14;c2.strokeStyle='#000';c2.strokeText('SHEAR FINISH',0,0);
+   const g=c2.createLinearGradient(0,-fs*.85,0,fs*.1);g.addColorStop(0,'#ffffff');g.addColorStop(.5,'#ffd36b');g.addColorStop(1,'#7a2b00');c2.fillStyle=g;c2.shadowColor='#ffd36b';c2.shadowBlur=30;c2.fillText('SHEAR FINISH',0,0);c2.shadowBlur=0;
+   c2.font=`800 ${Math.round(fs*.26)}px Inter,sans-serif`;c2.fillStyle='#f5ecd8';c2.lineWidth=4;c2.strokeText("LINED UP AT ZO'S",0,fs*.42);c2.fillText("LINED UP AT ZO'S",0,fs*.42);c2.restore()}
+  if(T<1.45)requestAnimationFrame(fr)};
  cv.classList.add('on');requestAnimationFrame(fr)}
 function playFinClip(id,next){
  const box=$('finclip'),v=$('finclip-video');let done=false;
  const end=()=>{if(done)return;done=true;window.removeEventListener('keydown',key,true);try{v.pause();v.removeAttribute('src');v.load()}catch(_){}box.classList.add('hidden');try{const q=$('finclip-slash');q.classList.remove('on');q.getContext('2d').clearRect(0,0,q.width,q.height)}catch(_){}AU&&AU.duckMusic&&AU.duckMusic(1);next()};
  const key=e=>{if(['Escape','Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();end()}};
  box.classList.remove('hidden');AU&&AU.duckMusic&&AU.duckMusic(0);
- v.muted=!(typeof soundOn!=='undefined'&&soundOn);v.onerror=end;let flashed=false;v.ontimeupdate=()=>{if(!flashed&&v.duration&&v.currentTime>v.duration-.45){flashed=true;goldSlash();razorShing();try{game&&(game.shake=.5)}catch(_){}}};v.onended=()=>setTimeout(end,700);$('finclip-skip').onclick=end;window.addEventListener('keydown',key,true);
- v.src=`assets/ui/finisher/${id}.mp4?v=21.0`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
+ v.muted=!(typeof soundOn!=='undefined'&&soundOn);v.onerror=end;let flashed=false;v.ontimeupdate=null;v.onended=()=>setTimeout(end,500);$('finclip-skip').onclick=end;window.addEventListener('keydown',key,true);
+ v.src=`assets/ui/finisher/${id}.mp4?v=21.3`;v.currentTime=0;v.play().catch(()=>{v.muted=true;v.play().catch(end)});
  setTimeout(()=>{if(!done&&v.paused&&v.currentTime===0)end()},6000)}
 {const _finish=finish;finish=function(){if(game&&game.finPlaying)return;if(game&&!game.over&&!game.finPlayed&&zosOn()){const id=finClipFor();if(id){game.finPlayed=1;game.finPlaying=1;cancelAnimationFrame(raf);const g=game;return playFinClip(id,()=>{g.finPlaying=0;_finish()})}}return _finish.apply(this,arguments)}}
 
