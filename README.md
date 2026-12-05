@@ -435,3 +435,7 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - DANGER warning shows again if a fighter recovers health and drops back into danger.
 - Zo's Barber Shop: the finisher video now downloads only when someone reaches their last bar, and only the likely winner's clip (saves ~5 MB of phone data per fight).
 - Git remote updated to the renamed repo (carzeea/King-of-the-Jungle).
+
+### Version 2.7
+- Both fighters' move animations are now pre-decoded off the main thread at fight start (not just the basic moves), so the first time a special plays it doesn't hitch.
+- LOW graphics: leaf effects (Stag leafstorm/leafburst, grass bursts) use about half as many leaves.
