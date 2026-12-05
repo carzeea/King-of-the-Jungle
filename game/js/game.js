@@ -434,7 +434,7 @@ THE FINAL BATTLE BEGINS.`},start)));
  $('mode-label').textContent=mode==='training'?'TRAINING':mode==='forgotten'?'? ? ?':mode==='tower'?'TOWER':mode==='cpu'?'VS CPU':mode==='online'?'ONLINE':'VERSUS';
  $('round-label').textContent=tower?(tower.boss?'THE SUMMIT':tower.kind==='forgotten'?`ECHO ${tower.index+1} / 3`:`FIGHT ${tower.index+1} / ${tower.ladder.length}`):'ROUND 1';
  $('p2-face').classList.toggle('echo-face',!!picks[1].echo);
- time=99;paused=false;if(mode==='training')$('timer').textContent='∞';Object.assign(ON,{inp:{h:{},c:{}},used:{},prevOut:{},cnt:{},lp:{},ev:[],snap:null,seq:0,lastSeq:-1});$('pause').classList.toggle('hidden',mode==='online');cam.z=1;cam.snap=true;resStart();
+ time=99;paused=false;if(mode==='training')$('timer').textContent='∞';Object.assign(ON,{inp:{h:{},c:{}},used:{},prevOut:{},cnt:{},lp:{},ev:[],snap:null,seq:0,lastSeq:-1});$('pause').classList.toggle('hidden',mode==='online');cam.z=1;cam.snap=true;resStart();try{warmQueue([picks[0]&&picks[0].id,picks[1]&&picks[1].id])}catch(_){}
  setTimeout(()=>{if(wantHD()){loadHD(picks[0].id);loadHD(picks[1].id)}try{const nx=tower&&tower.ladder&&tower.ladder[tower.index+1];if(nx&&nx.id)setTimeout(()=>{spriteImg[nx.id];try{if(wantHD())loadHD(nx.id)}catch(_){}},4000)}catch(_){}},0);
  game={fighters:[fighter(300,1,picks[0]),fighter(800,-1,picks[1])],over:false,ko:0,dt:0,shake:0,hitstop:0,slow:1,slowT:0,flash:0,zoom:1,fx:[],stains:[],banner:null,ultra:null,intro:1.3,dangerSaid:[0,0]};
  if(cpu2)game.fighters[1].ai=cpuBrain(mode==='training'?.12:tower&&tower.boss?1.35:tower?(tower.kind==='forgotten'?Math.min(1,.85+tower.index*.05):Math.min(1,.1+tower.index*.09)):.45);
@@ -1944,7 +1944,7 @@ function draw(){
  // Render at the screen's real pixel count, up to 4K (3840 x 2160).
  let pw=Math.max(1,Math.round(rect.width*dpr*RES.scale)),ph=Math.max(1,Math.round(rect.height*dpr*RES.scale));const cap=Math.min(1,3840/pw,2160/ph,(typeof GMcap==='function'?GMcap(pw,ph):1));pw=Math.round(pw*cap);ph=Math.round(ph*cap);
  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
- c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pw,ph);c.lineJoin='round';c.miterLimit=2;
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,pw,ph);c.lineJoin='round';c.miterLimit=2;try{warmStep()}catch(_){}
  // ---- Fighting-game camera: fills any screen shape, follows the fighters, zooms in when they're close.
  const aspect=pw/ph,F=game.fighters,gap=Math.abs(F[0].x-F[1].x);
  let vh=Math.min(570,1210/aspect);                                    // largest view that stays inside the arena art
@@ -3118,6 +3118,16 @@ const RT={};{const V='?v=1';for(const n of['fire','snow','ice','water','ember','
  RT.paw=new Image();RT.paw._src='assets/fx/real/paw.webp'+V}
 function loadRT(){if(loadRT.done)return;loadRT.done=1;for(const k in RT)(Array.isArray(RT[k])?RT[k]:[RT[k]]).forEach(im=>{if(im._src&&!im.src)im.src=im._src})}
 const _rtOk=im=>im&&im.complete&&im.naturalWidth>0;
+// v2.4: decode effect images ahead of time, a couple per frame, so the first special move doesn't stutter
+const WARM={q:[],tries:new Map()};const _spiritImg={};
+function warmQueue(ids){try{loadRT();const q=[];for(const k in RT)(Array.isArray(RT[k])?RT[k]:[RT[k]]).forEach(im=>q.push(im));
+ try{q.push(COBRA_HEAD,COBRA_SKIN)}catch(_){}try{q.push(LEAP_IMG)}catch(_){}
+ (ids||[]).forEach(id=>{if(!id)return;let im=_spiritImg[id];if(!im){im=_spiritImg[id]=new Image();im.decoding='async';im.src='assets/fx/spirit-'+id+'.webp?v=13'}q.push(im)});
+ WARM.q=q.filter(im=>im&&!im._warm);WARM.tries.clear()}catch(_){}}
+function warmStep(){if(!WARM.q.length)return;let done=0;const n=WARM.q.length;
+ for(let i=0;i<n&&done<2;i++){const im=WARM.q.shift();if(!im||im._warm)continue;
+  if(im.complete&&im.naturalWidth>0){try{if(im.decode&&!im._dec){im._dec=1;im.decode().catch(()=>{})}c.save();c.globalAlpha=.02;c.drawImage(im,0,0,2,2);c.restore();im._warm=1;done++}catch(_){}}
+  else{const t=(WARM.tries.get(im)||0)+1;WARM.tries.set(im,t);if(t<600)WARM.q.push(im)}}}
 function rtPick(p,n,idx){if(p._tn!==n){p._tn=n;p._ti=idx?idx[Math.floor(Math.random()*idx.length)]:Math.floor(Math.random()*9);p._tf=Math.random()<.5?-1:1}const im=RT[n][p._ti];return _rtOk(im)?im:null}
 function rtDraw(im,size,flip){const s=size/Math.max(im.naturalWidth,im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;if(flip<0)c.scale(-1,1);c.drawImage(im,-w/2,-h/2,w,h)}
 const _rtTint=new Map();
@@ -4056,7 +4066,7 @@ RES.floor=LITE()?.6:.75;
 if(/[?&]fps=1/.test(location.search)){const el=document.createElement('div');el.id='fps-meter';el.style.cssText='position:fixed;left:6px;top:50%;z-index:99;background:rgba(0,0,0,.72);color:#9f9;font:600 11px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre';document.body.appendChild(el);
  let n=0,acc=0,worst=0,last=performance.now();const tick=()=>{const t=performance.now(),d=t-last;last=t;n++;acc+=d;worst=Math.max(worst,d);
   if(acc>=1000){const cv=$('game-canvas'),id=game&&game.fighters?game.fighters[0].data.id:null;
-   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':(HDT[id].lo?'XLIGHT':'LIGHT')):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 23.0`;n=0;acc=0;worst=0}
+   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':(HDT[id].lo?'XLIGHT':'LIGHT')):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 24.0`;n=0;acc=0;worst=0}
   requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 
 // Phones (Effects MEDIUM/LOW): canvas filters and shadow blur are the slowest things a phone browser can draw,
@@ -4121,14 +4131,14 @@ function gmSet(mode){GM.mode=mode;GM.fails=[0,0,0,0];GM.cool=0;
  RES.scale=1;gmSave()}
 function GMcap(pw,ph){return Math.min(1,Math.sqrt(GM_TIERS[GM.level].cap/(pw*ph)))}
 // measure real frame rate during fights and adjust
-resTick=function(real){if(!game||game.intro>0||paused||game.ko){GM.acc=0;GM.n=0;return}
+resTick=function(real){if(!game||game.intro>0||paused||game.ko){GM.acc=0;GM.n=0;if(GM.pendRes!=null){RES.scale=GM.pendRes;GM.pendRes=null}return}
  GM.t+=real;GM.cool=Math.max(0,GM.cool-real);if(GM.t<2.5)return;GM.acc+=real;GM.n++;if(GM.acc<1.5)return;
  const fps=GM.n/GM.acc;GM.acc=0;GM.n=0;GM.slow=fps<42?GM.slow+1:0;GM.fast=fps>=57?GM.fast+1:0;
  if(GM.slow>=2){GM.slow=0;GM.fast=0;GM.cool=8;
-  if(RES.scale>RES.floor+.01){RES.scale=Math.max(RES.floor,RES.scale*.86);return}
+  if((GM.pendRes!=null?GM.pendRes:RES.scale)>RES.floor+.01){GM.pendRes=Math.max(RES.floor,(GM.pendRes||RES.scale)*.86);return}
   if(GM.mode==='auto'&&GM.level>0){GM.fails[GM.level]++;gmApply(GM.level-1,'Lowered to keep the game smooth');RES.scale=1;gmSave()}return}
  if(GM.fast>=4&&GM.cool<=0){GM.fast=0;GM.cool=6;
-  if(RES.scale<1){RES.scale=Math.min(1,RES.scale*1.12);return}
+  if((GM.pendRes!=null?GM.pendRes:RES.scale)<1){GM.pendRes=Math.min(1,(GM.pendRes||RES.scale)*1.12);return}
   const up=GM.level+1;
   if(GM.mode==='auto'&&up<=GM.max&&GM.fails[up]<2){if(GM_TIERS[up].hd&&game){GM.pendingUp=up;return} // HD art only switches between fights
    gmApply(up,'Raised — this device has room to spare');gmSave()}}};

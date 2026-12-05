@@ -421,3 +421,7 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - During fights: the blurred arena backdrop (fully hidden behind the fight) is turned off, and the 13 touch buttons no longer blur what's behind them, which Android had to redo every frame. The buttons use a darker solid background instead.
 - The game canvas's on-screen size is measured on resize or rotate and twice a second, instead of every frame, which used to force a full page layout each frame.
 - Health bars, meters and life pips only update the page when their value changes.
+
+### Version 2.4
+- Special-move effect images (ice, fire, snow, spirit animals, etc.) are decoded ahead of time a couple per frame at fight start, so the first big special no longer stutters.
+- Auto graphics no longer changes sharpness in the middle of the action; changes wait for a break (round intro / KO / pause).
