@@ -425,3 +425,6 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 ### Version 2.4
 - Special-move effect images (ice, fire, snow, spirit animals, etc.) are decoded ahead of time a couple per frame at fight start, so the first big special no longer stutters.
 - Auto graphics no longer changes sharpness in the middle of the action; changes wait for a break (round intro / KO / pause).
+
+### Version 2.5
+- "Finish him!" now plays only when the loser's last bar is nearly empty (8% or less). Before, it played on entering DANGER (22%), with plenty of fight left. The red DANGER text and Ultra Combo window are unchanged.

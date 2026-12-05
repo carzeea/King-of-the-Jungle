@@ -140,7 +140,8 @@ setBackdrop('assets/arenas/cover-bg.webp');
 
 /* ---------- Tuning ---------- */
 const BAR=100;                       // HP per life bar; every fighter has two bars
-const DANGER=22;                     // last-bar HP at which an Ultra Combo becomes possible
+const DANGER=22;
+const FINISH_HP=8;                   // v2.5: announcer says "Finish him!" only when the last bar is nearly empty                     // last-bar HP at which an Ultra Combo becomes possible
 const RANKS=['','','','TRIPLE','SUPER','HYPER','BRUTAL','SAVAGE','FERAL','PRIMAL','MONSTER','APEX','KING'];
 const rankName=n=>n>=12?'KING':RANKS[n]||'';
 const MOVES={ // t = total duration, hits = times (s) when the move strikes, stun = hitstun applied
@@ -722,7 +723,7 @@ function update(dt){
  // Always turn to face the opponent once you're free; if you get knocked, pulled or teleported past while hurt, turn right away so you face whoever moved you.
  if(a.hp>0&&b.hp>0&&(!a.attack||a.stun>0)&&Math.abs(b.x-a.x)>4)a.dir=b.x>=a.x?1:-1;
  if(a.hp>0&&b.hp>0&&(!b.attack||b.stun>0)&&Math.abs(a.x-b.x)>4)b.dir=a.x>=b.x?1:-1;
- F.forEach((f,i)=>{if(inDanger(f)&&f.hp>0&&!game.dangerSaid[i]){game.dangerSaid[i]=1;floatText(f.x,f.y-310,'DANGER','#ff4030');say('Danger')}});
+ F.forEach((f,i)=>{if(inDanger(f)&&f.hp>0&&!game.dangerSaid[i]){game.dangerSaid[i]=1;floatText(f.x,f.y-310,'DANGER','#ff4030')}if(game.finishSaid&&game.finishSaid[i]&&(f.bars>1||f.hp>FINISH_HP+20))game.finishSaid[i]=0;if(f.bars===1&&f.hp>0&&f.hp<=FINISH_HP&&!(game.finishSaid||(game.finishSaid=[]))[i]&&!game.ko){game.finishSaid[i]=1;say('Finish him')}});
  F.forEach(f=>{const frostPounce=f.data.id==='leopard'&&f.action==='pounce'&&f.attack>0;const frostDash=f.data.id==='leopard'&&(f.leopardDashT||0)>0;if(f.instinct||f.action==='shadow'||frostPounce||frostDash){f.trail.push({x:f.x,y:f.y,dir:f.dir,a:f.action,frost:!!(frostPounce||frostDash),t:frostDash?.2:frostPounce?.32:.25});}f.trail=f.trail.filter(p=>(p.t-=dt)>0).slice(-10)});
  hud();
 }
@@ -4066,7 +4067,7 @@ RES.floor=LITE()?.6:.75;
 if(/[?&]fps=1/.test(location.search)){const el=document.createElement('div');el.id='fps-meter';el.style.cssText='position:fixed;left:6px;top:50%;z-index:99;background:rgba(0,0,0,.72);color:#9f9;font:600 11px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre';document.body.appendChild(el);
  let n=0,acc=0,worst=0,last=performance.now();const tick=()=>{const t=performance.now(),d=t-last;last=t;n++;acc+=d;worst=Math.max(worst,d);
   if(acc>=1000){const cv=$('game-canvas'),id=game&&game.fighters?game.fighters[0].data.id:null;
-   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':(HDT[id].lo?'XLIGHT':'LIGHT')):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 24.0`;n=0;acc=0;worst=0}
+   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':(HDT[id].lo?'XLIGHT':'LIGHT')):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 25.0`;n=0;acc=0;worst=0}
   requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 
 // Phones (Effects MEDIUM/LOW): canvas filters and shadow blur are the slowest things a phone browser can draw,
