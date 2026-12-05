@@ -1928,9 +1928,12 @@ function wantHD(){const r=$('game-canvas').getBoundingClientRect(),d=Math.min(wi
 // Phones and tablets get phone-size sheets (frames-md: ~1/5 the memory, every sheet <= 4096 px) instead of the full HD art.
 const HDT={};// Lighter sheets for everyone on GRAPHICS: AUTO (looks the same on normal screens); full HD art only with GRAPHICS: SHARP.
 function phoneArt(){return GFX!=='sharp'}
-function loadHD(id){if(!HD[id]||spriteHD[id])return;spriteHD[id]={};const md=phoneArt()&&typeof SPRITES_MD!=='undefined'&&SPRITES_MD[id];HDT[id]=md||HD[id];
+// v2.2: LOW graphics tier draws at ~half resolution, so it uses half-size sheets (frames-lo/): same look on screen, a quarter of the memory
+const SPRITES_LO={};function loArt(){try{return GM.level===0}catch(_){return false}}
+function loMeta(id){if(SPRITES_LO[id])return SPRITES_LO[id];const m=SPRITES_MD[id];if(!m)return null;const a={};for(const k in m.anims){const q=m.anims[k].slice();q[1]/=2;q[2]/=2;a[k]=q}return SPRITES_LO[id]={s:m.s/2,anims:a,files:m.files,lo:1}}
+function loadHD(id){if(!HD[id]||spriteHD[id])return;spriteHD[id]={};let md=phoneArt()&&typeof SPRITES_MD!=='undefined'&&SPRITES_MD[id];if(md&&loArt())md=loMeta(id)||md;HDT[id]=md||HD[id];
  let ess=null;try{ess=fightArtNames(id)}catch(_){}const later=[];
- const cache={};for(const k in HDT[id].anims){const file=md?(md.files[k]||k):k;if(!cache[file]){const im=new Image();im.decoding='async';const url='assets/characters/'+id+(md?'/frames-md/':'/frames-hd/')+file+(md?'.webp?v='+(id==='majic'?'16.4':/^(hippo|elephant)$/.test(id)?'16.5':'15.54'):'.webp?v=15.54');if(!ess||ess.has(k))im.src=url;else{im._src=url;later.push(im)}cache[file]=im;if(md&&/^(idle|walk_forward|attack_light|attack_heavy|hit_light|hit_heavy|block|jump|bite)$/.test(k)&&im.decode)im.decode().catch(()=>{})}else if(ess&&ess.has(k)&&!cache[file].src)cache[file].src=cache[file]._src;spriteHD[id][k]=cache[file]}
+ const cache={};for(const k in HDT[id].anims){const file=md?(md.files[k]||k):k;if(!cache[file]){const im=new Image();im.decoding='async';const url='assets/characters/'+id+(md?(md.lo?'/frames-lo/':'/frames-md/'):'/frames-hd/')+file+(md?'.webp?v='+(id==='majic'?'16.4':/^(hippo|elephant)$/.test(id)?'16.5':'15.54'):'.webp?v=15.54');if(!ess||ess.has(k))im.src=url;else{im._src=url;later.push(im)}cache[file]=im;if(md&&/^(idle|walk_forward|attack_light|attack_heavy|hit_light|hit_heavy|block|jump|bite)$/.test(k)&&im.decode)im.decode().catch(()=>{})}else if(ess&&ess.has(k)&&!cache[file].src)cache[file].src=cache[file]._src;spriteHD[id][k]=cache[file]}
  later.forEach((im,i)=>setTimeout(()=>{if(!im.src&&im._src)im.src=im._src},2500+i*300))}
 const c=$('game-canvas').getContext('2d',{alpha:false})||$('game-canvas').getContext('2d');
 function draw(){
@@ -4050,7 +4053,7 @@ RES.floor=LITE()?.6:.75;
 if(/[?&]fps=1/.test(location.search)){const el=document.createElement('div');el.id='fps-meter';el.style.cssText='position:fixed;left:6px;top:50%;z-index:99;background:rgba(0,0,0,.72);color:#9f9;font:600 11px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre';document.body.appendChild(el);
  let n=0,acc=0,worst=0,last=performance.now();const tick=()=>{const t=performance.now(),d=t-last;last=t;n++;acc+=d;worst=Math.max(worst,d);
   if(acc>=1000){const cv=$('game-canvas'),id=game&&game.fighters?game.fighters[0].data.id:null;
-   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':'LIGHT'):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 17.0`;n=0;acc=0;worst=0}
+   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':(HDT[id].lo?'XLIGHT':'LIGHT')):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 22.2`;n=0;acc=0;worst=0}
   requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 
 // Phones (Effects MEDIUM/LOW): canvas filters and shadow blur are the slowest things a phone browser can draw,
@@ -4103,7 +4106,7 @@ function gmDetect(){const coarse=matchMedia('(pointer:coarse)').matches,mem=navi
  return{lvl,max}}
 function gmApply(lvl,why){lvl=Math.max(0,Math.min(3,lvl));const prev=GM.level,T=GM_TIERS[lvl];GM.level=lvl;
  FXQ=T.fx;RES.floor=T.floor;GFX=T.hd?'sharp':'auto';
- if(GM_TIERS[prev].hd!==T.hd)for(const k in spriteHD)delete spriteHD[k]; // art changes at the next fight
+ if(GM_TIERS[prev].hd!==T.hd||(prev===0)!==(lvl===0))for(const k in spriteHD)delete spriteHD[k]; // art changes at the next fight
  gmLabels();if(why&&prev!==lvl)gmToast(`GRAPHICS ${GM.mode==='auto'?'AUTO · ':''}${T.name}`,why)}
 function gmLabels(){const txt='GRAPHICS: '+(GM.mode==='auto'?'AUTO ('+GM_TIERS[GM.level].name+')':GM.mode.toUpperCase());
  document.querySelectorAll('.gfx-btn').forEach(b=>b.textContent=txt);const s=$('so-gfx');if(s)s.textContent=txt}
