@@ -415,3 +415,9 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 - A player's phone showed 17 FPS with freezes up to 317 ms, already on the LOW graphics tier with resolution cut to 50%. The cause is fighter art memory: about 300 MB per fighter even with the phone art.
 - New extra-light art (`assets/characters/<id>/frames-lo/`): every phone-art sheet at half size. It's used only on the LOW tier, which draws at about half resolution anyway, so it looks the same on screen. Memory per fighter drops about 4× (all 16 fighters: about 6 GB down to 1.5 GB) and downloads drop from 296 MB to 108 MB.
 - The `?fps=1` readout now shows `art XLIGHT` when this art is in use (`build 22.2`).
+
+## Version 2.3 (2026-12-04): more phone smoothness
+- After 2.2 the phone's worst freezes improved (317 → 133 ms), but frame rate stayed around 15 FPS even with the lightest art at 50% resolution, so the per-frame cost wasn't the fighters.
+- During fights: the blurred arena backdrop (fully hidden behind the fight) is turned off, and the 13 touch buttons no longer blur what's behind them, which Android had to redo every frame. The buttons use a darker solid background instead.
+- The game canvas's on-screen size is measured on resize or rotate and twice a second, instead of every frame, which used to force a full page layout each frame.
+- Health bars, meters and life pips only update the page when their value changes.

@@ -502,16 +502,17 @@ function loop(t){
  draw();raf=requestAnimationFrame(loop);
 }
 const total=f=>(f.bars-1)*BAR+f.hp;
+function hudSet(el,prop,v){const l=el._hl||(el._hl={});if(l[prop]!==v){l[prop]=v;el.style[prop]=v}}
 function hud(){
  if(mode==='training'&&dojoChallenge){$('dojo-challenge-status').textContent=dojoChallenge.complete?'MASTERED · MEDAL EARNED':`STEP ${Math.min(3,dojoChallenge.step+1)} OF 3`;$('dojo-challenge-fill').style.width=(dojoChallenge.step/3*100)+'%'}
  game.fighters.forEach((f,i)=>{const p='p'+(i+1),track=$(p+'-health').parentElement;
-  $(p+'-health').style.width=Math.max(0,f.hp)+'%';
-  const pot=Math.min(f.potential,BAR-Math.max(0,f.hp));$(p+'-pot').style.width=Math.max(0,pot)+'%';
-  $(p+'-pot').style[i?'right':'left']=Math.max(0,f.hp)+'%';
-  track.classList.toggle('last',f.bars===1);track.classList.toggle('danger',f.bars===1&&f.hp<=DANGER&&f.hp>0);
-  {const pp=$(p+'-pips');while(pp.children.length<Math.max(2,f.bars,f.maxBars||0))pp.append(document.createElement('i'));f.maxBars=Math.max(f.maxBars||0,f.bars);
-   pp.querySelectorAll('i').forEach((e,n)=>{e.classList.toggle('gone',n>=f.bars);e.style.display=n<Math.max(2,f.maxBars)?'':'none'})}
-  $(p+'-meter').style.width=f.meter+'%';$(p+'-meter').classList.toggle('full',f.meter>=100||f.instinct>0);
+  const hp=Math.max(0,f.hp);hudSet($(p+'-health'),'width',(Math.round(hp*4)/4)+'%');
+  const pot=Math.min(f.potential,BAR-hp);hudSet($(p+'-pot'),'width',(Math.round(Math.max(0,pot)*4)/4)+'%');
+  hudSet($(p+'-pot'),i?'right':'left',(Math.round(hp*4)/4)+'%');
+  const tk=(f.bars===1?1:0)+(f.bars===1&&f.hp<=DANGER&&f.hp>0?2:0);if(track._tk!==tk){track._tk=tk;track.classList.toggle('last',f.bars===1);track.classList.toggle('danger',(tk&2)>0)}
+  {const pp=$(p+'-pips');f.maxBars=Math.max(f.maxBars||0,f.bars);const pk=f.bars+':'+f.maxBars;if(pp._pk!==pk){pp._pk=pk;while(pp.children.length<Math.max(2,f.bars,f.maxBars||0))pp.append(document.createElement('i'));
+   pp.querySelectorAll('i').forEach((e,n)=>{e.classList.toggle('gone',n>=f.bars);e.style.display=n<Math.max(2,f.maxBars)?'':'none'})}}
+  hudSet($(p+'-meter'),'width',(Math.round(f.meter*2)/2)+'%');{const fl=f.meter>=100||f.instinct>0;const m=$(p+'-meter');if(m._fl!==fl){m._fl=fl;m.classList.toggle('full',fl)}}
  });
  const bossHud=$('majic-boss-hud'),boss=tower&&tower.boss?game.fighters.find(f=>f.data.id==='majic'):null;
  if(bossHud){bossHud.classList.toggle('hidden',!boss);if(boss){const phase=Math.max(1,Math.min(3,boss.bossPhase||1));$('majic-boss-phase-name').textContent=phase===1?'PHASE I · THE JUNGLE TITAN':phase===2?'PHASE II · JUNGLE RAGE':'PHASE III · TRUE TITAN';$('majic-boss-status').textContent=phase===3?'FINAL FORM AWAKENED':phase===2?'THE ELEVEN BEASTS AWAKEN':'THE SUMMIT';$('majic-boss-health').style.width=Math.max(0,Math.min(100,boss.hp))+'%';bossHud.dataset.phase=String(phase);bossHud.querySelectorAll('.majic-phase-segment').forEach((seg,n)=>{const index=n+1;seg.classList.toggle('complete',index<phase);seg.classList.toggle('current',index===phase);seg.classList.toggle('locked',index>phase);seg.querySelector('i').style.width=index<phase?'100%':index===phase?Math.max(0,Math.min(100,boss.hp))+'%':'0%'})}}
@@ -1936,8 +1937,10 @@ function loadHD(id){if(!HD[id]||spriteHD[id])return;spriteHD[id]={};let md=phone
  const cache={};for(const k in HDT[id].anims){const file=md?(md.files[k]||k):k;if(!cache[file]){const im=new Image();im.decoding='async';const url='assets/characters/'+id+(md?(md.lo?'/frames-lo/':'/frames-md/'):'/frames-hd/')+file+(md?'.webp?v='+(id==='majic'?'16.4':/^(hippo|elephant)$/.test(id)?'16.5':'15.54'):'.webp?v=15.54');if(!ess||ess.has(k))im.src=url;else{im._src=url;later.push(im)}cache[file]=im;if(md&&/^(idle|walk_forward|attack_light|attack_heavy|hit_light|hit_heavy|block|jump|bite)$/.test(k)&&im.decode)im.decode().catch(()=>{})}else if(ess&&ess.has(k)&&!cache[file].src)cache[file].src=cache[file]._src;spriteHD[id][k]=cache[file]}
  later.forEach((im,i)=>setTimeout(()=>{if(!im.src&&im._src)im.src=im._src},2500+i*300))}
 const c=$('game-canvas').getContext('2d',{alpha:false})||$('game-canvas').getContext('2d');
+let _cvRect=null,_cvRectT=0;addEventListener('resize',()=>{_cvRect=null});addEventListener('orientationchange',()=>{_cvRect=null});
+function cvRect(cv){const n=performance.now();if(!_cvRect||n-_cvRectT>500){_cvRect=cv.getBoundingClientRect();_cvRectT=n}return _cvRect}
 function draw(){
- const canvas=$('game-canvas'),rect=canvas.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,3),w=1100,h=520;
+ const canvas=$('game-canvas'),rect=cvRect(canvas),dpr=Math.min(window.devicePixelRatio||1,3),w=1100,h=520;
  // Render at the screen's real pixel count, up to 4K (3840 x 2160).
  let pw=Math.max(1,Math.round(rect.width*dpr*RES.scale)),ph=Math.max(1,Math.round(rect.height*dpr*RES.scale));const cap=Math.min(1,3840/pw,2160/ph,(typeof GMcap==='function'?GMcap(pw,ph):1));pw=Math.round(pw*cap);ph=Math.round(ph*cap);
  if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph}
@@ -4053,7 +4056,7 @@ RES.floor=LITE()?.6:.75;
 if(/[?&]fps=1/.test(location.search)){const el=document.createElement('div');el.id='fps-meter';el.style.cssText='position:fixed;left:6px;top:50%;z-index:99;background:rgba(0,0,0,.72);color:#9f9;font:600 11px/1.35 monospace;padding:6px 8px;border-radius:6px;pointer-events:none;white-space:pre';document.body.appendChild(el);
  let n=0,acc=0,worst=0,last=performance.now();const tick=()=>{const t=performance.now(),d=t-last;last=t;n++;acc+=d;worst=Math.max(worst,d);
   if(acc>=1000){const cv=$('game-canvas'),id=game&&game.fighters?game.fighters[0].data.id:null;
-   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':(HDT[id].lo?'XLIGHT':'LIGHT')):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 22.2`;n=0;acc=0;worst=0}
+   el.textContent=`FPS ${Math.round(n*1000/acc)}  worst ${Math.round(worst)}ms\ncanvas ${cv.width}x${cv.height} dpr ${devicePixelRatio}\nart ${id?(HDT[id]?(HDT[id]===HD[id]?'HD':(HDT[id].lo?'XLIGHT':'LIGHT')):'LOW'):'-'}  fx ${FXQ}  res ${Math.round(RES.scale*100)}%\ngfx ${KOTJ_GM.mode.toUpperCase()}:${KOTJ_GM.level}  colors ${window.KOTJ_TINT&&id&&window.KOTJ_ARMORY&&KOTJ_ARMORY.fightColors(id)?'on':'off'}\nbuild 23.0`;n=0;acc=0;worst=0}
   requestAnimationFrame(tick)};requestAnimationFrame(tick)}
 
 // Phones (Effects MEDIUM/LOW): canvas filters and shadow blur are the slowest things a phone browser can draw,

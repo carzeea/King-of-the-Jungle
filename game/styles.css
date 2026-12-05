@@ -1104,3 +1104,9 @@ body #touch-pad .pad-stars button.stu.ready{background:radial-gradient(circle at
 .finclip{position:fixed;inset:0;z-index:66;background:#000}.finclip.hidden{display:none}#finclip-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .finclip-flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#fff 0%,#ffe9a8 30%,#f2b84b 60%,rgba(140,80,10,.9) 100%)}.finclip-flash.on{animation:finflash .8s ease-out forwards}@keyframes finflash{0%{opacity:0}15%{opacity:1}100%{opacity:.95}}
 .finclip-slash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}.finclip-slash.on{display:block}
+/* ---------- Version 2.3: smoother fights on phones ----------
+   The blurred arena backdrop sits fully behind the fight scene, and live blur behind the touch buttons
+   has to be redone every frame because the fight behind them is always moving. Both are slow on Android. */
+body.fighting .bd-img{display:none!important}
+body.fighting .touch-pad button,body.fighting #touch-pad button,body.fighting #pause{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.fighting .touch-pad button{background:rgba(0,0,0,.5)!important}
