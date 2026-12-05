@@ -428,3 +428,10 @@ Based on research into what keeps fighting-game players engaged (fast start, one
 
 ### Version 2.5
 - "Finish him!" now plays only when the loser's last bar is nearly empty (8% or less). Before, it played on entering DANGER (22%), with plenty of fight left. The red DANGER text and Ultra Combo window are unchanged.
+
+### Version 2.6
+- Phones (sideways): PAUSE moved to the bottom middle so it no longer covers the center banners or ROUND label.
+- Phones: the small name tags under the fighters are hidden (names are already in the top bar); they were colliding with the touch buttons.
+- DANGER warning shows again if a fighter recovers health and drops back into danger.
+- Zo's Barber Shop: the finisher video now downloads only when someone reaches their last bar, and only the likely winner's clip (saves ~5 MB of phone data per fight).
+- Git remote updated to the renamed repo (carzeea/King-of-the-Jungle).
